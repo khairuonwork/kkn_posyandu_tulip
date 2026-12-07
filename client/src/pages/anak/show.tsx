@@ -425,7 +425,14 @@ export default function DetailAnak({
                 </div>
             </div>
 
-            <div className="detail-panel" data-arah={arahTab}>
+            <div
+                className={
+                    kembaliKe.href === '/kms'
+                        ? 'detail-panel dari-kms'
+                        : 'detail-panel'
+                }
+                data-arah={arahTab}
+            >
                 <TabProfil
                     anak={anak}
                     nama={nama}

@@ -96,7 +96,7 @@ describe('susunPesan', () => {
             });
             const kesimpulan = tentukanKesimpulan(terbaru.penilaian, {
                 ambangWaspada: -1,
-                ambangRujukan: -1.96,
+                ambangRujukan: -2,
             });
             assert.equal(kesimpulan, 'dipantau');
             const pesan = susunPesan(bahan({ terbaru, kesimpulan }));
@@ -112,10 +112,49 @@ describe('susunPesan', () => {
     });
 
     test('kesimpulan tetap mengikuti ambang rendah dan mengabaikan indeks tidak wajar', () => {
-        const ambang = { ambangWaspada: -1, ambangRujukan: -1.96 };
+        const ambang = { ambangWaspada: -1, ambangRujukan: -2 };
         assert.equal(
             tentukanKesimpulan(ukur({}).penilaian, ambang),
             'dipantau',
+        );
+        assert.equal(
+            tentukanKesimpulan(
+                {
+                    BB_U: {
+                        z: -2,
+                        kategori: 'Berat badan normal',
+                        tidakWajar: false,
+                    },
+                },
+                ambang,
+            ),
+            'dipantau',
+        );
+        assert.equal(
+            tentukanKesimpulan(
+                {
+                    BB_U: {
+                        z: -1.97,
+                        kategori: 'Berat badan normal',
+                        tidakWajar: false,
+                    },
+                },
+                ambang,
+            ),
+            'dipantau',
+        );
+        assert.equal(
+            tentukanKesimpulan(
+                {
+                    BB_U: {
+                        z: -2.01,
+                        kategori: 'Berat badan kurang',
+                        tidakWajar: false,
+                    },
+                },
+                ambang,
+            ),
+            'diperiksa',
         );
         assert.equal(
             tentukanKesimpulan(

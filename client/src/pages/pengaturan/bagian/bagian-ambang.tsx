@@ -45,9 +45,9 @@ export function BagianAmbang({
                                 sempit
                             />
                             <p className="mt-1.5 text-sm text-muted-foreground">
-                                Jika salah satu z-score sama dengan atau di
-                                bawah angka ini, keluarga dianjurkan menghubungi
-                                fasilitas kesehatan atau dokter terdekat.
+                                Jika salah satu z-score di bawah angka ini,
+                                keluarga dianjurkan menghubungi fasilitas
+                                kesehatan atau dokter terdekat.
                             </p>
                         </div>
                     </div>

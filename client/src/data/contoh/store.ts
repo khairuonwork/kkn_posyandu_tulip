@@ -718,7 +718,7 @@ export const PENGATURAN_BAWAAN = {
     tinggiBerkurangMax: 0.5,
     umurMaxBulan: 60,
     ambangWaspada: -1.0,
-    ambangRujukan: -1.96,
+    ambangRujukan: -2,
 };
 
 export const STANDARISASI_BAWAAN = {
@@ -948,7 +948,7 @@ export const RIWAYAT_PENGATURAN_CONTOH = [
         waktu: '20 Mei 2026, 14.01',
         oleh: 'Bidan Posyandu Tulip',
         bagian: 'Ambang rujukan',
-        perubahan: 'Anjuran hubungi faskes ditetapkan −1,96 SD.',
+        perubahan: 'Anjuran hubungi faskes ditetapkan −2,00 SD.',
     },
     {
         waktu: '6 Jan 2026, 09.30',

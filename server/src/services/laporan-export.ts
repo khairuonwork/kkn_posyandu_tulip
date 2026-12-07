@@ -235,7 +235,7 @@ function tambahPetunjuk(workbook: ExcelJS.Workbook, periode: string) {
         ["Laporan Posyandu Tulip", namaPeriode(periode)],
         ["Format laporan", "Mengikuti SEPT_REKAP dan 2T-6T SEPT 2026 serta komentar Bu Sri. Kolom N/T/B disiapkan agar kode tidak tercampur saat dipakai untuk laporan F1."],
         ["Ambang peringatan internal (SD)", AMBANG_PERINGATAN_INTERNAL],
-        ["Peringatan internal", "Sel Z-score berwarna kuning bila nilainya ≤ ambang di B3 (bawaan −1,96 SD). Ini peringatan internal, bukan pengganti batas klasifikasi gizi resmi. Nilai skor dan kategori resmi tidak diubah."],
+        ["Peringatan internal", "Sel Z-score berwarna kuning pada rentang −1,96 s/d −1,99 SD (batas atas mengikuti B3, bawaan −1,96 SD). Ini peringatan dini, belum kurang menurut PMK. Nilai skor dan kategori resmi tidak diubah."],
         ["Umur lengkap", "Tahun dan bulan pada tanggal pengukuran, tanpa hari: contoh 2 Thn 8 Bln. Format ini berlaku pada Rekap Z Score dan Historis 2T+."],
         ["Hasil pengukuran", "BB dalam kg; TB/PB, LILA, dan LIKA dalam cm. Angka kosong berarti belum tersedia; bukan nol."],
         ["Z-score", "Nilai dari layanan laporan saat diunduh. Umur kalender sampai ketelitian hari digunakan untuk interpolasi acuan bulanan. Angka ditampilkan dua desimal."],

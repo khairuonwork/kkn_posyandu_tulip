@@ -425,11 +425,9 @@
 }
 .kms-demo-meja {
     grid-area: meja;
-    min-height: 15rem;
 }
 .kms-demo-meja-kosong {
     display: flex;
-    min-height: 8rem;
     flex-direction: column;
     justify-content: center;
 }
@@ -455,7 +453,6 @@
     min-height: 2.75rem;
 }
 .kms-demo-pratinjau {
-    min-height: 12rem;
     max-height: clamp(9rem, 25dvh, 16rem);
     overflow-y: auto;
     scrollbar-gutter: stable;
@@ -465,15 +462,17 @@
     outline: 3px solid var(--color-primary);
     outline-offset: 2px;
 }
-@media (min-width: 1200px) {
+@media (min-width: 1100px) {
     .kms-area:not(.bantuan-terbuka) .kms-demo-layout {
-        grid-template-columns: minmax(0, 1.1fr) repeat(2, minmax(0, 0.5fr));
-        grid-template-rows: auto auto min-content 1fr;
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+        grid-template-rows: auto auto auto auto 1fr;
         grid-template-areas:
-            'ringkasan ringkasan ringkasan'
-            'pesan pesan pesan'
-            'antrean meja meja'
-            'antrean lain selesai';
+            'ringkasan ringkasan'
+            'pesan pesan'
+            'antrean meja'
+            'antrean lain'
+            'antrean selesai';
+        align-items: start;
     }
     .kms-demo-item > :last-child {
         flex-shrink: 0;
@@ -1157,30 +1156,6 @@ main > div:has(.detail-area.bantuan-terbuka) > p[role='status'] {
     .detail-indeks-mundur {
         animation: detail-tab-mundur 210ms ease-out;
     }
-    .detail-pilihan-maju,
-    .detail-pilihan-mundur {
-        position: relative;
-        overflow: hidden;
-    }
-    .detail-pilihan-maju::after,
-    .detail-pilihan-mundur::after {
-        content: '';
-        position: absolute;
-        inset: 0;
-        pointer-events: none;
-        background: linear-gradient(
-            90deg,
-            transparent,
-            rgb(255 255 255 / 35%),
-            transparent
-        );
-    }
-    .detail-pilihan-maju::after {
-        animation: detail-sapu-maju 315ms ease-out forwards;
-    }
-    .detail-pilihan-mundur::after {
-        animation: detail-sapu-mundur 315ms ease-out forwards;
-    }
 }
 @keyframes detail-tab-maju {
     from {
@@ -1221,22 +1196,6 @@ main > div:has(.detail-area.bantuan-terbuka) > p[role='status'] {
 @keyframes detail-backdrop-keluar {
     to {
         opacity: 0;
-    }
-}
-@keyframes detail-sapu-maju {
-    from {
-        transform: translateX(-100%);
-    }
-    to {
-        transform: translateX(100%);
-    }
-}
-@keyframes detail-sapu-mundur {
-    from {
-        transform: translateX(100%);
-    }
-    to {
-        transform: translateX(-100%);
     }
 }
 
@@ -1416,5 +1375,19 @@ main > div:has(.detail-area.bantuan-terbuka) > p[role='status'] {
     }
     to {
         transform: scaleY(1);
+    }
+}
+
+.z-mendekati {
+    color: var(--color-tone-amber);
+}
+@keyframes z-kedip {
+    50% {
+        opacity: 0.35;
+    }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .dari-kms :is(.z-mendekati, .z-mendekati-svg) {
+        animation: z-kedip 1s ease-in-out 5;
     }
 }

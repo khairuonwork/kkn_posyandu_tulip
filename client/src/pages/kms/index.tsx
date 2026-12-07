@@ -898,31 +898,22 @@ export default function PemeriksaanKms({
                     {status === 'siap' && (
                         <section
                             aria-labelledby="judul-meja-kms"
-                            className="kms-demo-meja flex flex-col gap-3"
+                            className="kms-demo-meja flex flex-col gap-2"
                         >
-                            <h2
-                                id="judul-meja-kms"
-                                className="text-lg font-bold"
-                            >
-                                Peserta di meja saya
-                            </h2>
-                            <p className="text-sm text-muted-foreground">
-                                {mejaKms == null
-                                    ? 'Hubungi admin untuk mendapat meja sebelum memanggil.'
-                                    : mejaSibuk
-                                      ? 'Selesaikan atau kembalikan peserta aktif sebelum memanggil lagi.'
-                                      : demo
-                                        ? 'Pilih peserta dari antrean untuk dipanggil.'
-                                        : 'Pilih peserta yang ingin dipanggil ke meja ini.'}
-                            </p>
+                            <div className="kms-demo-panel-judul">
+                                <h2
+                                    id="judul-meja-kms"
+                                    className="text-lg font-bold"
+                                >
+                                    Peserta di meja saya
+                                </h2>
+                            </div>
                             {!mejaSibuk && (
                                 <div className="kms-demo-meja-kosong rounded-xl border border-border bg-card px-5 py-5">
-                                    <h3 className="font-bold">
-                                        Belum ada peserta di meja ini
-                                    </h3>
-                                    <p className="mt-1 text-sm text-muted-foreground">
-                                        Peserta yang dipanggil akan tampil di
-                                        sini.
+                                    <p className="text-sm text-muted-foreground">
+                                        {mejaKms === null
+                                            ? 'Minta admin mengisi nomor meja di Pengaturan, Pengguna dan peran.'
+                                            : 'Belum ada peserta di meja ini.'}
                                     </p>
                                 </div>
                             )}
@@ -1146,18 +1137,16 @@ export default function PemeriksaanKms({
                         aria-labelledby="judul-antrean-menunggu"
                         className="kms-demo-antrean flex min-w-0 flex-col gap-3"
                     >
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <h2
-                                    id="judul-antrean-menunggu"
-                                    className="text-base font-black text-foreground sm:text-lg"
-                                >
-                                    Antrean pemeriksaan
-                                </h2>
-                            </div>
+                        <div className="kms-demo-panel-judul">
+                            <h2
+                                id="judul-antrean-menunggu"
+                                className="text-lg font-bold text-foreground"
+                            >
+                                Antrean pemeriksaan
+                            </h2>
                         </div>
 
-                        {
+                        {menunggu.length > 0 && (
                             <label
                                 className="flex flex-col gap-1.5 text-sm font-semibold"
                                 htmlFor="cari-antrean-kms"
@@ -1174,7 +1163,7 @@ export default function PemeriksaanKms({
                                     }
                                 />
                             </label>
-                        }
+                        )}
                         {mejaSibuk && (
                             <p className="text-sm text-muted-foreground">
                                 Selesaikan atau kembalikan peserta di meja Anda
@@ -1240,11 +1229,7 @@ export default function PemeriksaanKms({
 
                         {status === 'siap' && menunggu.length === 0 && (
                             <div
-                                className={
-                                    demo
-                                        ? 'rounded-xl border border-border bg-card px-5 py-6'
-                                        : 'state-halaman'
-                                }
+                                className="rounded-xl border border-border bg-card px-5 py-5"
                                 role="status"
                             >
                                 <h3 className="text-lg font-bold">
@@ -1255,7 +1240,7 @@ export default function PemeriksaanKms({
                                 <p className="mt-2 max-w-prose text-sm text-muted-foreground">
                                     {demo
                                         ? 'Peserta akan muncul setelah petugas melakukan check-in.'
-                                        : 'Peserta akan muncul setelah pendaftaran.'}
+                                        : 'Balita muncul di sini setelah didaftarkan hari ini.'}
                                 </p>
                             </div>
                         )}
@@ -1437,7 +1422,7 @@ export default function PemeriksaanKms({
                             aria-labelledby="judul-selesai-demo"
                             className="kms-demo-selesai flex min-w-0 flex-col gap-2"
                         >
-                            <div className="kms-demo-panel-judul flex flex-wrap items-center justify-between gap-2">
+                            <div className="kms-demo-panel-judul flex items-center justify-between gap-4">
                                 <h2
                                     id="judul-selesai-demo"
                                     className="text-lg font-bold"
@@ -1446,7 +1431,7 @@ export default function PemeriksaanKms({
                                 </h2>
                                 <Link
                                     href="/kms/selesai"
-                                    className="inline-flex min-h-11 items-center font-bold text-primary underline underline-offset-2"
+                                    className="inline-flex min-h-11 items-center text-sm font-bold whitespace-nowrap text-primary underline underline-offset-2"
                                 >
                                     Lihat semua
                                 </Link>

@@ -1,5 +1,6 @@
 /** Aturan penyajian laporan; tidak mengubah skor/kategori klinis tersimpan. */
 export const AMBANG_PERINGATAN_INTERNAL = -1.96;
+export const AMBANG_PERINGATAN_BAWAH = -1.99;
 
 /** Deskripsi posisi terhadap acuan, bukan diagnosis gizi akut berdasarkan LILA. */
 export function deskripsiSdLila(z: number | null): string | null {

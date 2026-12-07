@@ -148,7 +148,7 @@ export function labelKategoriGizi(kategori: string): string {
         'Berat badan kurang': 'BB Kurang',
         'Berat badan normal': 'BB Normal',
         'Risiko berat badan lebih': 'BB Lebih',
-        'Sangat pendek': 'Pendek',
+        'Sangat pendek': 'Sangat Pendek',
         'Gizi buruk': 'Gizi Buruk',
         'Gizi kurang': 'Gizi Kurang',
         'Gizi baik': 'Gizi Baik',
@@ -157,4 +157,15 @@ export function labelKategoriGizi(kategori: string): string {
     };
 
     return label[kategori] ?? kategori;
+}
+
+/** z yang tampil (2 desimal) −1,96 s/d −1,99: belum kurang menurut PMK, tetapi dekat. */
+export function mendekatiBatas(z: number | null | undefined): boolean {
+    if (z == null || !Number.isFinite(z)) {
+        return false;
+    }
+
+    const tampil = Number(z.toFixed(2));
+
+    return tampil <= -1.96 && tampil >= -1.99;
 }

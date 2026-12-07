@@ -32,7 +32,7 @@ export function tandaGizi(
         .filter((n) => n !== undefined);
 
     return {
-        perluRujukan: nilai.some((n) => n.z <= ambang.ambangRujukan),
+        perluRujukan: nilai.some((n) => n.z < ambang.ambangRujukan),
         perluWaspada: nilai.some((n) => n.z <= ambang.ambangWaspada),
         perluTindakLanjut: nilai.some(
             (n) => n.kategori !== null && PERLU_PEMANTAUAN.includes(n.kategori),

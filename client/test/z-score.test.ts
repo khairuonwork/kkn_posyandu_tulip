@@ -21,6 +21,11 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 
+import {
+    hitungPenilaian,
+    umurDesimalBulan,
+} from '../../server/src/antropometri/penilaian-gizi.ts';
+import { TabelStandar } from '../../server/src/antropometri/tabel-standar.ts';
 import { kategoriDariZ, kbmKg } from '../src/lib/kategori.ts';
 import type { BarisLms } from '../src/lib/z-score.ts';
 import {
@@ -235,6 +240,39 @@ describe('tabel dan rumus', () => {
 
         assert.ok((hitungZ(tabel, 'BB_U', 'P', 24, lms!.m * 0.8) ?? 0) < 0);
     });
+
+    test('interpolasiUmur menyamakan z LILA klien dengan mesin harian server sampai 2 desimal', () => {
+        const tglLahir = '2025-08-01';
+        const tanggalUkur = '2026-11-14';
+        const lilaCm = 14;
+        const umurPecahan = umurDesimalBulan(tglLahir, tanggalUkur);
+        const zPenuh = hitungZ(tabel, 'LILA_U', 'P', umurPecahan, lilaCm);
+        const zHarian = hitungZ(
+            tabel,
+            'LILA_U',
+            'P',
+            umurPecahan,
+            lilaCm,
+            true,
+        );
+        assert.notEqual(zPenuh, null);
+        assert.notEqual(zHarian, null);
+        assert.notEqual(zPenuh, zHarian);
+
+        const serverTabel = new TabelStandar(sumber.baris, 'WHO-2006');
+        const hasilServer = hitungPenilaian(serverTabel, {
+            tglLahir,
+            jk: 'P',
+            tanggalUkur,
+            bbKg: null,
+            tinggiCm: null,
+            jenisUkur: null,
+            lilaCm,
+            likaCm: null,
+        }).find((h) => h.indeks === 'LILA_U');
+        assert.notEqual(hasilServer, undefined);
+        assert.equal(zHarian!.toFixed(2), hasilServer!.zScore.toFixed(2));
+    });
 });
 
 /** Ambang PMK 2/2020, diperiksa tepat di titik batasnya. */
@@ -294,6 +332,10 @@ describe('label dikenali status-gizi-badge', () => {
             assert.ok(dikenal.has(label));
         });
     }
+
+    test('nada untuk label tampilan "Sangat Pendek" dikenal', () => {
+        assert.ok(dikenal.has('Sangat Pendek'));
+    });
 });
 
 /**

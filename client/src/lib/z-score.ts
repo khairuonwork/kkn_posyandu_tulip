@@ -131,18 +131,28 @@ function kunciKe(kunci: number): string {
     return kunci.toFixed(1);
 }
 
+function interpolasiLms(a: Lms, b: Lms, bobot: number): Lms {
+    return {
+        l: a.l + (b.l - a.l) * bobot,
+        m: a.m + (b.m - a.m) * bobot,
+        s: a.s + (b.s - a.s) * bobot,
+    };
+}
+
 /**
  * Parameter LMS untuk satu titik kurva.
  *
- * Indeks berkunci umur dibulatkan ke bulan penuh; indeks berkunci panjang atau
- * tinggi diinterpolasi linear karena tabelnya berlangkah 0,5 cm. Di luar
- * rentang tabel hasilnya null — nilai tidak pernah diekstrapolasi.
+ * Indeks berkunci umur dibulatkan ke bulan penuh (kecuali `interpolasiUmur`
+ * aktif untuk penyamaan z-score umur harian dengan laporan); indeks berkunci
+ * panjang atau tinggi diinterpolasi linear karena tabelnya berlangkah 0,5 cm.
+ * Di luar rentang tabel hasilnya null — nilai tidak pernah diekstrapolasi.
  */
 export function cariLms(
     tabel: TabelLms,
     indeks: Indeks,
     jk: JenisKelamin,
     kunci: number,
+    interpolasiUmur = false,
 ): Lms | null {
     const daftar = tabel.get(`${indeks}|${jk}`);
 
@@ -151,9 +161,23 @@ export function cariLms(
     }
 
     if (KUNCI_UMUR[indeks]) {
-        const bulan = kunciKe(Math.trunc(kunci));
+        if (!interpolasiUmur || Number.isInteger(kunci)) {
+            const bulan = kunciKe(Math.trunc(kunci));
 
-        return daftar.find((b) => kunciKe(b.kunci) === bulan) ?? null;
+            return daftar.find((b) => kunciKe(b.kunci) === bulan) ?? null;
+        }
+
+        const bawah = Math.floor(kunci);
+        const a =
+            daftar.find((b) => kunciKe(b.kunci) === kunciKe(bawah)) ?? null;
+        const b =
+            daftar.find((b) => kunciKe(b.kunci) === kunciKe(bawah + 1)) ?? null;
+
+        if (a === null || b === null) {
+            return a;
+        }
+
+        return interpolasiLms(a, b, kunci - bawah);
     }
 
     // Kecocokan tepat diperiksa pada satu desimal lebih dulu, sebelum rentang
@@ -182,11 +206,7 @@ export function cariLms(
     const b = daftar[atas];
     const bobot = (kunci - a.kunci) / (b.kunci - a.kunci);
 
-    return {
-        l: a.l + (b.l - a.l) * bobot,
-        m: a.m + (b.m - a.m) * bobot,
-        s: a.s + (b.s - a.s) * bobot,
-    };
+    return interpolasiLms(a, b, bobot);
 }
 
 /**
@@ -200,12 +220,13 @@ export function hitungZ(
     jk: JenisKelamin,
     kunci: number,
     nilai: number,
+    interpolasiUmur = false,
 ): number | null {
     if (!Number.isFinite(nilai) || nilai <= 0 || !Number.isFinite(kunci)) {
         return null;
     }
 
-    const lms = cariLms(tabel, indeks, jk, kunci);
+    const lms = cariLms(tabel, indeks, jk, kunci, interpolasiUmur);
 
     if (lms === null) {
         return null;

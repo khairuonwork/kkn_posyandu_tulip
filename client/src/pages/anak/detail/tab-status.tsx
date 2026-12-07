@@ -128,7 +128,7 @@ export function TabStatus({
                         </p>
                         {perluRujukan && (
                             <p className="mt-2 text-sm font-semibold">
-                                Ambang kerja rujukan: z-score ≤{' '}
+                                Ambang kerja rujukan: z-score di bawah{' '}
                                 {zScore(ambang.ambangRujukan)} SD. Perlu
                                 pengesahan Puskesmas sebelum digunakan sebagai
                                 aturan produksi.

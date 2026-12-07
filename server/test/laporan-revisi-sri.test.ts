@@ -96,7 +96,17 @@ test('aturan warna tersimpan untuk seluruh indeks dan historis; −1,96 hanya pe
         assert.equal(rules.length, 24);
         const warning = rules.filter(x => x.rules.some(r => r.formulae?.[0]?.includes('AmbangPeringatanInternal')));
         assert.equal(warning.length, 12);
-        for (const rule of warning) assert.match(rule.rules[0].formulae![0]!, /^AND\(ISNUMBER\(/);
+        for (const rule of warning) {
+            const formula = rule.rules[0].formulae![0]!;
+            assert.match(
+                formula,
+                /^AND\(ISNUMBER\([^)]+\),ROUND\([^)]+,2\)<=AmbangPeringatanInternal,ROUND\([^)]+,2\)>=-1\.99\)$/,
+            );
+        }
+        assert.match(
+            String(book.getWorksheet('Petunjuk')!.getCell('B4').value),
+            /peringatan dini, belum kurang menurut PMK/,
+        );
         const status = rules.find(x => x.rules[0].formulae?.[0]?.includes('Di bawah −2 SD'))!;
         assert.ok(status.rules[0].formulae![0]!.includes('Mikrosefali'));
         assert.equal(status.rules[0].style!.font!.color!.argb, 'FFFFFFFF');

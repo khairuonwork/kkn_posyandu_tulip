@@ -25,6 +25,7 @@ const NADA: Record<string, Nada> = {
     'Risiko berat badan lebih': 'biru',
     // PB/U dan TB/U
     'Sangat pendek': 'merah',
+    'Sangat Pendek': 'merah',
     Pendek: 'oranye',
     Normal: 'hijau',
     Tinggi: 'biru',

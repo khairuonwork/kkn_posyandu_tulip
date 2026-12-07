@@ -1,5 +1,6 @@
 import type ExcelJS from "exceljs";
 import panah from "./laporan-excel-panah.json" with { type: "json" };
+import { AMBANG_PERINGATAN_BAWAH } from "./laporan-tampilan.ts";
 
 /** Tata letak SEPT_REKAP dan 2T-6T SEPT 2026 milik Posyandu. */
 export const INDEKS_LAPORAN = [
@@ -73,7 +74,7 @@ export function siapkanSheet(workbook: ExcelJS.Workbook, nama: string, periode: 
         cell.alignment = { vertical: "middle" };
     }
     const info = sheet.getCell(3, awalJudul);
-    info.value = 'Peringatan internal: sel Z kuning mengikuti ambang SD di Petunjuk. Kategori gizi mengikuti acuan.';
+    info.value = 'Peringatan dini: sel Z kuning pada rentang −1,96 s/d −1,99 SD (mengikuti Petunjuk). Kategori gizi mengikuti acuan.';
     info.font = { name: 'Calibri', size: 10, color: { argb: 'FF9C6500' } };
     [18.5, 15, 18, 28, 18, 29].forEach((height, i) => { sheet.getRow(i + 1).height = height; });
     const identity = historis
@@ -149,7 +150,7 @@ export function selesaikanSheet(sheet: ExcelJS.Worksheet, layout: TataLetak, akh
         const letter = sheet.getColumn(col).letter;
         sheet.addConditionalFormatting({ ref: `${letter}${BARIS_DATA}:${letter}${terakhir}`, rules: [
             { type: 'expression', priority: 3,
-                formulae: [`AND(ISNUMBER(${letter}${BARIS_DATA}),${letter}${BARIS_DATA}<=AmbangPeringatanInternal)`],
+                formulae: [`AND(ISNUMBER(${letter}${BARIS_DATA}),ROUND(${letter}${BARIS_DATA},2)<=AmbangPeringatanInternal,ROUND(${letter}${BARIS_DATA},2)>=${AMBANG_PERINGATAN_BAWAH})`],
                 style: { fill: warnaIsi('FFFFF2CC'), font: { color: { argb: 'FF9C6500' } } } },
         ] });
     }

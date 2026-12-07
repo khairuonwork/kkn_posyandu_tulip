@@ -1,9 +1,26 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createServer } from 'vite';
+
+const sumberLms = JSON.parse(
+    readFileSync(
+        join(
+            import.meta.dirname,
+            '..',
+            '..',
+            'server',
+            'db',
+            'data',
+            'who-lms.json',
+        ),
+        'utf8',
+    ),
+) as { baris: unknown[] };
 
 test('dua periode pada umur yang sama tetap punya identitas dan label masing-masing', async () => {
     const vite = await createServer({
@@ -125,6 +142,140 @@ test('dua periode pada umur yang sama tetap punya identitas dan label masing-mas
         );
         // Juli–September tetap dipisah walaupun umur genap hanya berbeda satu bulan.
         assert.equal(garisBalita(terputus).length, 2);
+
+        const { susunTabel, hitungZ } = await vite.ssrLoadModule(
+            '/src/lib/z-score.ts',
+        );
+        const tabel = susunTabel(sumberLms.baris);
+        const spekLila = SPEK.find(
+            (s: { indeks: string }) => s.indeks === 'LILA_U',
+        );
+        const ukurLila = [
+            {
+                anakId: 1,
+                periodeId: '2026-10',
+                tanggalUkur: '2026-10-14',
+                umurBulan: umurBulanPada('2025-08-01', '2026-10-14'),
+                bbKg: 9.5,
+                tinggiCm: 76,
+                lilaCm: 14,
+                likaCm: null,
+                ntob: null,
+                statusKehadiran: 'hadir',
+                catatanUkur: null,
+                penilaian: {
+                    LILA_U: {
+                        z: hitungZ(
+                            tabel,
+                            'LILA_U',
+                            'P',
+                            posisiUmurGrafik('2025-08-01', '2026-10-14', 14),
+                            14,
+                            true,
+                        ),
+                        kategori: 'Normal',
+                        tidakWajar: false,
+                    },
+                },
+            },
+            {
+                anakId: 1,
+                periodeId: '2026-11',
+                tanggalUkur: '2026-11-14',
+                umurBulan: umurBulanPada('2025-08-01', '2026-11-14'),
+                bbKg: 9.7,
+                tinggiCm: 77,
+                lilaCm: null,
+                likaCm: null,
+                ntob: null,
+                statusKehadiran: 'hadir',
+                catatanUkur: null,
+                penilaian: {},
+            },
+            {
+                anakId: 1,
+                periodeId: '2027-01',
+                tanggalUkur: '2027-01-14',
+                umurBulan: umurBulanPada('2025-08-01', '2027-01-14'),
+                bbKg: 10.1,
+                tinggiCm: 79,
+                lilaCm: null,
+                likaCm: null,
+                ntob: null,
+                statusKehadiran: 'hadir',
+                catatanUkur: null,
+                penilaian: {},
+            },
+        ];
+        const titikLila = susunTitik(
+            ukurLila,
+            spekLila,
+            '2025-08-01',
+            tabel,
+            'P',
+        );
+        assert.equal(titikLila.length, 2);
+        assert.equal(titikLila[1].periodeId, '2026-11');
+        assert.equal(titikLila[1].nilai, 14);
+        assert.equal(titikLila[1].bawaan, '2026-10-14');
+        assert.notEqual(titikLila[1].z, null);
+        assert.notEqual(titikLila[1].z, titikLila[0].z);
+
+        const ukurV6 = [
+            {
+                ...pengukuran[0],
+                periodeId: '2026-08',
+                tanggalUkur: '2026-08-08',
+                bbKg: 11.2,
+                penilaian: {
+                    BB_U: {
+                        z: -1.97,
+                        kategori: 'Berat badan normal',
+                        tidakWajar: false,
+                    },
+                    TB_U: {
+                        z: -3.1,
+                        kategori: 'Sangat pendek',
+                        tidakWajar: false,
+                    },
+                },
+            },
+            {
+                ...pengukuran[1],
+                periodeId: '2026-07',
+                tanggalUkur: '2026-07-11',
+                bbKg: 12.1,
+                penilaian: {
+                    BB_U: {
+                        z: -1.1,
+                        kategori: 'Berat badan normal',
+                        tidakWajar: false,
+                    },
+                },
+            },
+        ];
+        const htmlV6 = renderToStaticMarkup(
+            createElement(Grafik, { ...props, pengukuran: ukurV6 }),
+        );
+        assert.match(
+            htmlV6,
+            /<text[^>]*class="z-mendekati-svg"[^>]*fill="#A65B13"[^>]*>−1,97 SD<\/text>/,
+        );
+        assert.match(htmlV6, /<text[^>]*fill="#16211C"[^>]*>−1,10 SD<\/text>/);
+        assert.match(
+            htmlV6,
+            /text-tone-red[^>]*>.*?<span>Sangat Pendek<\/span>/,
+        );
+        assert.match(
+            htmlV6,
+            /Berat badan menurut umur \(BB\/U\) · Deteksi Berat Kurang/,
+        );
+        assert.match(
+            htmlV6,
+            /aria-pressed="true"[^>]*>.*?−1,97.*?rounded-md bg-card px-2 py-0\.5 text-tone-green[^>]*>.*?<span>BB Normal<\/span>/,
+        );
+        assert.match(htmlV6, /Belum diukur/);
+        assert.doesNotMatch(htmlV6, /Deteksi Stunting/);
     } finally {
         await vite.close();
     }
