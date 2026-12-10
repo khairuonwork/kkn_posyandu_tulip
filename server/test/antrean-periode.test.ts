@@ -105,3 +105,56 @@ test('meja akun KMS tetap terlihat saat periode bulan ini belum tersedia', async
         await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
     }
 });
+
+test('GET /antrean-kms meneruskan tanggal hari ini ke sesiKms dan mengembalikan antrean dari periode aktif', async () => {
+    const calls: Array<{ sql: string; values: unknown[] }> = [];
+    const pool = {
+        async query(sql: string, values: unknown[] = []) {
+            calls.push({ sql, values });
+            if (sql.includes('JOIN sasaran s ON s.id = q.sasaran_id')) {
+                return {
+                    rows: [{
+                        id: 'antrean_20261210_88', anakId: 81, nomor: 1, urutan: 1,
+                        nama: 'Balita Uji', namaOrtu: 'Ibu Uji', rt: '01', status: 'kms_review',
+                        checkedInAt: '2026-12-10T03:06:49.432Z', mejaKms: null, tibaKms: false,
+                        sudahDiukur: true, catatan: null, catatanKhusus: null, catatanKms: null,
+                        masihMenyusui: null, asiEksklusif: null, ikutKb: null, jenisKb: null,
+                        kmsPetugasId: null, kmsPetugasNama: null,
+                    }],
+                };
+            }
+            if (sql.includes('LEFT JOIN pengguna_posyandu')) return { rows: [{ id: 322, mejaKms: 1 }] };
+            return { rows: [] };
+        },
+    } as unknown as Pool;
+    const app = express();
+    app.use((req, _res, next) => {
+        req.pengguna = { id: 93, peran: 'kms', rt: null, aktif: true, posyanduIds: [1] };
+        next();
+    });
+    app.use(ruteAntrean(pool));
+    const server = app.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    const address = server.address();
+    assert.ok(address && typeof address !== 'string');
+    try {
+        const res = await fetch(`http://127.0.0.1:${address.port}/antrean-kms`);
+        assert.equal(res.status, 200);
+        const body = await res.json() as { items: Array<{ id: string; sudahDiukur: boolean }>; mejaKms: number };
+        assert.equal(body.mejaKms, 1);
+        assert.equal(body.items.length, 1);
+        assert.equal(body.items[0].id, 'antrean_20261210_88');
+        assert.equal(body.items[0].sudahDiukur, true);
+        const sesiQuery = calls[0];
+        assert.match(sesiQuery.sql, /EXISTS \(SELECT 1 FROM sasaran s/);
+        assert.match(sesiQuery.sql, /EXISTS \(\s*SELECT 1 FROM antrean_layanan q/);
+        assert.equal(sesiQuery.values.length, 4);
+        assert.match(String(sesiQuery.values[2]), /^\d{4}-\d{2}$/);
+        assert.match(String(sesiQuery.values[3]), /^\d{4}-\d{2}-\d{2}$/);
+        assert.equal(calls[1].values[0], 322);
+        assert.equal(calls[1].values[1], sesiQuery.values[3]);
+    } finally {
+        server.closeAllConnections();
+        await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+    }
+});

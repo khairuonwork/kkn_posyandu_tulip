@@ -42,7 +42,7 @@ export type BarisAntrean = {
 
 const SUDAH_DIUKUR = `EXISTS (
     SELECT 1 FROM pengukuran ukur WHERE ukur.anak_id=s.anak_id
-        AND ukur.periode_id=q.periode_id AND ukur.tanggal_ukur=q.tanggal
+        AND ukur.periode_id=q.periode_id
         AND ukur.status_kehadiran='hadir' AND ukur.bb_kg > 0 AND ukur.tinggi_cm > 0
 )`;
 

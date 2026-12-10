@@ -13,6 +13,8 @@ import { nomorAntreanKosong } from "./antrean-repository.ts";
 import { umurBulanPada } from "../antropometri/penilaian-gizi.ts";
 import { ntRiwayat } from "../services/laporan-pertumbuhan-bulanan.ts";
 
+const tanggalJakarta = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta", dateStyle: "short" });
+
 export type AnakRingkas = {
     id: number;
     idPublik: string;
@@ -606,6 +608,7 @@ export async function upsertPengukuran(
     db: PoolClient,
     pengguna: PenggunaAktif,
     data: PengukuranLapangan,
+    hariIni: string = tanggalJakarta.format(new Date()),
 ): Promise<{ id: number; susulan: boolean; berubah: boolean } | null> {
     const rt = batasRt(pengguna);
     const anak = await db.query<{ id: number; posyandu_id: number }>(
@@ -665,9 +668,18 @@ export async function upsertPengukuran(
 
     if (data.statusKehadiran === "hadir") {
         // Pendaftaran dan pengukuran memakai pengunci nomor antrean yang sama.
-        await db.query("SELECT pg_advisory_xact_lock($1::integer, $2::integer)", [
-            periode.rows[0].id, Number(data.tanggalUkur.replaceAll("-", "")),
-        ]);
+        const kunciUkur = Number(data.tanggalUkur.replaceAll("-", ""));
+        const kunciHariIni = Number(hariIni.replaceAll("-", ""));
+        const kunciAntrean =
+            kunciUkur === kunciHariIni
+                ? [kunciUkur]
+                : [Math.min(kunciUkur, kunciHariIni), Math.max(kunciUkur, kunciHariIni)];
+        for (const tanggalKunci of kunciAntrean) {
+            await db.query("SELECT pg_advisory_xact_lock($1::integer, $2::integer)", [
+                periode.rows[0].id,
+                tanggalKunci,
+            ]);
+        }
     }
     await db.query("SELECT pg_advisory_xact_lock(hashtext($1))", [
         `${anak.rows[0].id}:${data.tanggalUkur.slice(0, 7)}`,
@@ -791,15 +803,23 @@ export async function upsertPengukuran(
         );
         if (sasaranRow.rows[0]) {
             const sid = Number(sasaranRow.rows[0].id);
-            const idAntrean = `antrean_${data.tanggalUkur.replaceAll("-", "")}_${sid}`;
-            const antreanAda = await db.query<{ id: string; status: string }>(
-                `SELECT id, status FROM antrean_layanan WHERE periode_id=$1 AND tanggal=$2::date AND sasaran_id=$3`,
-                [periode.rows[0].id, data.tanggalUkur, sid],
+            const sesiTerbuka = sasaranSebelum.rows[0]?.sesiDitutupPada == null;
+            const lintasBulan = data.tanggalUkur.slice(0, 7) < hariIni.slice(0, 7);
+            const tanggalAntrean = sesiTerbuka && lintasBulan ? hariIni : data.tanggalUkur;
+            const antreanAda = await db.query<{ id: string; status: string; tanggal?: string }>(
+                `SELECT id, status, to_char(tanggal, 'YYYY-MM-DD') AS tanggal
+                   FROM antrean_layanan
+                  WHERE periode_id=$1 AND sasaran_id=$2
+                    AND (tanggal=$3::date OR ($4::boolean AND tanggal=$5::date))
+                  ORDER BY (status <> 'cancelled') DESC, (tanggal = $5::date) DESC, (tanggal = $3::date) DESC
+                  LIMIT 1`,
+                [periode.rows[0].id, sid, data.tanggalUkur, sesiTerbuka, hariIni],
             );
+            const tglBaris = antreanAda.rows[0]?.tanggal ?? tanggalAntrean;
             if (antreanAda.rows[0]?.status === "cancelled") {
                 // Nomor antrean yang dibatalkan sudah dapat dipakai anak lain;
                 // aktifkan kembali dengan nomor kosong terkecil agar tidak bentrok.
-                const nomor = await nomorAntreanKosong(db, Number(periode.rows[0].id), data.tanggalUkur);
+                const nomor = await nomorAntreanKosong(db, Number(periode.rows[0].id), tglBaris);
                 await db.query(
                     `UPDATE antrean_layanan
                         SET status='kms_review', nomor=$3,
@@ -808,7 +828,7 @@ export async function upsertPengukuran(
                             called_at=now(), completed_at=NULL,
                             updated_by=$2, updated_at=now()
                       WHERE id=$1`,
-                    [antreanAda.rows[0].id, pengguna.id, nomor, periode.rows[0].id, data.tanggalUkur],
+                    [antreanAda.rows[0].id, pengguna.id, nomor, periode.rows[0].id, tglBaris],
                 );
             } else if (antreanAda.rows[0]) {
                 if (antreanAda.rows[0].status !== "done") {
@@ -822,13 +842,14 @@ export async function upsertPengukuran(
                     );
                 }
             } else {
+                const idAntrean = `antrean_${tanggalAntrean.replaceAll("-", "")}_${sid}`;
                 const urut = await db.query<{ urutan: number }>(
                     `SELECT coalesce(max(urutan),0)::int AS urutan
                        FROM antrean_layanan WHERE periode_id=$1 AND tanggal=$2::date`,
-                    [periode.rows[0].id, data.tanggalUkur],
+                    [periode.rows[0].id, tanggalAntrean],
                 );
                 // Sama dengan check-in: nomor kosong terkecil, bukan nomor terbesar + 1.
-                const nomor = await nomorAntreanKosong(db, Number(periode.rows[0].id), data.tanggalUkur);
+                const nomor = await nomorAntreanKosong(db, Number(periode.rows[0].id), tanggalAntrean);
                 await db.query(
                     `INSERT INTO antrean_layanan
                         (id, periode_id, sasaran_id, tanggal, nomor, urutan, status, called_at, created_by, updated_by)
@@ -838,7 +859,7 @@ export async function upsertPengukuran(
                         idAntrean,
                         periode.rows[0].id,
                         sid,
-                        data.tanggalUkur,
+                        tanggalAntrean,
                         nomor,
                         urut.rows[0].urutan + 1,
                         pengguna.id,

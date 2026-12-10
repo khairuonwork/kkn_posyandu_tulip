@@ -91,7 +91,7 @@ export function ruteAntrean(pool: Pool): Router {
         }
         const pengguna = req.pengguna!;
         const tanggal = tanggalJakarta.format(new Date());
-        const sesi = await sesiKms(pool, pengguna, tanggal.slice(0, 7));
+        const sesi = await sesiKms(pool, pengguna, tanggal.slice(0, 7), tanggal);
         res.set("Cache-Control", "no-store");
         if (req.path === "/panggilan-kms") {
             const lingkup = sesi ? `${sesi.id}:${tanggal}` : null;
@@ -120,7 +120,7 @@ export function ruteAntrean(pool: Pool): Router {
         }
         const pengguna = req.pengguna!;
         const tanggal = tanggalJakarta.format(new Date());
-        const sesi = await sesiKms(pool, pengguna, tanggal.slice(0, 7));
+        const sesi = await sesiKms(pool, pengguna, tanggal.slice(0, 7), tanggal);
         if (!sesi) { gagal(res, 404, "Sesi antrean belum tersedia."); return; }
         const hasil = await dalamTransaksi(pool, { pengguna: pengguna.id, sumber: "web-kms" }, db =>
             ubahPanggilan(db, pengguna.id, sesi.id, tanggal, id, aksi, meja));
