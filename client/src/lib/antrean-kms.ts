@@ -60,12 +60,16 @@ async function mintaKms<T>(
 export function ambilAntreanHariIni(
     signal: AbortSignal,
     onSesiBerakhir: () => void,
+    periode?: string,
 ) {
-    return mintaKms<{ items: AntreanKms[]; mejaKms: number | null }>(
-        'antrean-kms',
-        onSesiBerakhir,
-        { signal },
-    );
+    const query = periode ? `?periode=${encodeURIComponent(periode)}` : '';
+
+    return mintaKms<{
+        items: AntreanKms[];
+        mejaKms: number | null;
+        periode?: string | null;
+        tanggal?: string | null;
+    }>(`antrean-kms${query}`, onSesiBerakhir, { signal });
 }
 
 export function ambilPanggilan(
@@ -73,6 +77,7 @@ export function ambilPanggilan(
     setelah: string | null,
     signal: AbortSignal,
     onSesiBerakhir: () => void,
+    periode?: string,
 ) {
     const query = new URLSearchParams();
 
@@ -82,6 +87,10 @@ export function ambilPanggilan(
 
     if (setelah !== null) {
         query.set('setelah', setelah);
+    }
+
+    if (periode) {
+        query.set('periode', periode);
     }
 
     return mintaKms<{ panggilan: PanggilanKms[]; lingkup: string | null }>(

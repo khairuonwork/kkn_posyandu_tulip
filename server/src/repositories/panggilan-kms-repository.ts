@@ -12,17 +12,41 @@ export async function mejaAkunKms(pool: Pool, penggunaId: number): Promise<numbe
     return rows[0]?.mejaKms ?? null;
 }
 
-export async function sesiKms(pool: Pool, pengguna: PenggunaAktif, periode: string, tanggal?: string) {
-    const { rows } = await pool.query<{ id: number; mejaKms: number | null }>(
-        `SELECT p.id, up.meja_kms AS "mejaKms"
+export async function sesiKms(
+    pool: Pool,
+    pengguna: PenggunaAktif,
+    periode: string,
+    tanggal?: string,
+    eksplisit = false,
+) {
+    const { rows } = await pool.query<{
+        id: number;
+        periode: string;
+        mejaKms: number | null;
+        tanggalAntrean: string | null;
+    }>(
+        `SELECT p.id,
+                p.tahun || '-' || lpad(p.bulan::text, 2, '0') AS periode,
+                up.meja_kms AS "mejaKms",
+                (SELECT to_char(coalesce(
+                    max(q.tanggal) FILTER (WHERE q.tanggal = $4::date),
+                    max(q.tanggal) FILTER (WHERE q.status <> 'cancelled'),
+                    max(q.tanggal)
+                ), 'YYYY-MM-DD')
+                   FROM antrean_layanan q
+                   JOIN sasaran s ON s.id = q.sasaran_id
+                   JOIN anak a ON a.id = s.anak_id AND a.deleted_at IS NULL
+                  WHERE q.periode_id = p.id) AS "tanggalAntrean"
            FROM periode p
            LEFT JOIN pengguna_posyandu up ON up.posyandu_id=p.posyandu_id AND up.pengguna_id=$1
           WHERE (up.pengguna_id IS NOT NULL OR $2::boolean)
             AND (
                 to_char(make_date(p.tahun,p.bulan,1), 'YYYY-MM')=$3
-                OR EXISTS (SELECT 1 FROM sasaran s WHERE s.periode_id=p.id)
-                OR ($4::date IS NOT NULL AND EXISTS (
-                    SELECT 1 FROM antrean_layanan q WHERE q.periode_id=p.id AND q.tanggal=$4::date
+                OR (NOT $5::boolean AND (
+                    EXISTS (SELECT 1 FROM sasaran s WHERE s.periode_id=p.id)
+                    OR ($4::date IS NOT NULL AND EXISTS (
+                        SELECT 1 FROM antrean_layanan q WHERE q.periode_id=p.id AND q.tanggal=$4::date
+                    ))
                 ))
             )
           ORDER BY
@@ -36,7 +60,20 @@ export async function sesiKms(pool: Pool, pengguna: PenggunaAktif, periode: stri
             (to_char(make_date(p.tahun,p.bulan,1), 'YYYY-MM')=$3) DESC,
             p.tahun DESC, p.bulan DESC, p.posyandu_id
           LIMIT 1`,
-        [pengguna.id, pengguna.superAdmin ?? false, periode, tanggal ?? null],
+        [pengguna.id, pengguna.superAdmin ?? false, periode, tanggal ?? null, eksplisit],
+    );
+    return rows[0] ?? null;
+}
+
+export async function antreanPanggilan(pool: Pool, pengguna: PenggunaAktif, id: string) {
+    const { rows } = await pool.query<{ periodeId: number; tanggal: string }>(
+        `SELECT q.periode_id::int AS "periodeId", to_char(q.tanggal, 'YYYY-MM-DD') AS tanggal
+           FROM antrean_layanan q
+           JOIN periode p ON p.id=q.periode_id
+           LEFT JOIN pengguna_posyandu up ON up.posyandu_id=p.posyandu_id AND up.pengguna_id=$2
+          WHERE q.id=$1 AND (up.pengguna_id IS NOT NULL OR $3::boolean)
+          LIMIT 1`,
+        [id, pengguna.id, pengguna.superAdmin ?? false],
     );
     return rows[0] ?? null;
 }

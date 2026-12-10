@@ -255,12 +255,9 @@ export function Cangkang({
     lihatData = true,
 }: CangkangProps) {
     const alamat = useAlamat();
-    const antreanHariIni = ['kms', 'kms-selesai'].includes(
-        bacaRute(alamat).nama,
-    );
     const tampilPeriode =
-        !antreanHariIni &&
-        !(peran === 'kms' && bacaRute(alamat).nama === 'bantuan');
+        !(peran === 'kms' && bacaRute(alamat).nama === 'bantuan') &&
+        periode.length > 0;
     const laci = useRef<HTMLDialogElement>(null);
     const tanggalKegiatan =
         periode.find((p) => p.id === periodeId)?.tanggalKegiatan ?? null;

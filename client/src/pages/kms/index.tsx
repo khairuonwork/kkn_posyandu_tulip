@@ -34,6 +34,8 @@ import { Link } from '@/lib/nav';
 type Props = {
     onSesiBerakhir: () => void;
     demo?: boolean;
+    periodeId?: string;
+    periodeLabel?: string | null;
 };
 
 const tanggalHariIni = () =>
@@ -44,6 +46,21 @@ const tanggalHariIni = () =>
         month: 'long',
         year: 'numeric',
     }).format(new Date());
+
+export const tanggalIsoHariIni = () =>
+    new Intl.DateTimeFormat('sv-SE', {
+        timeZone: 'Asia/Jakarta',
+        dateStyle: 'short',
+    }).format(new Date());
+
+export const formatTanggalIso = (iso: string) =>
+    new Intl.DateTimeFormat('id-ID', {
+        timeZone: 'UTC',
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+    }).format(new Date(`${iso}T00:00:00Z`));
 
 export const CONTOH_ANTREAN_KMS: AntreanKms[] = [
     {
@@ -229,7 +246,7 @@ function CatatanTahap({
     );
 }
 
-const namaBulan = (periode: string) => {
+export const namaBulan = (periode: string) => {
     const [tahun, bulan] = periode.split('-').map(Number);
 
     return new Intl.DateTimeFormat('id-ID', {
@@ -404,6 +421,8 @@ function RiwayatCatatan({
 export default function PemeriksaanKms({
     onSesiBerakhir,
     demo = false,
+    periodeId,
+    periodeLabel = null,
 }: Props) {
     const [bantuanTerbuka, setBantuanTerbuka] = useState(false);
     const [pencarian, setPencarian] = useState('');
@@ -434,6 +453,11 @@ export default function PemeriksaanKms({
     );
     const [galat, setGalat] = useState<string | null>(null);
     const [mejaKms, setMejaKms] = useState<number | null>(demo ? 1 : null);
+    const [metaPeriode, setMetaPeriode] = useState<{
+        untuk?: string;
+        periode: string | null;
+        tanggal: string | null;
+    }>({ untuk: periodeId, periode: null, tanggal: null });
     const [sedangKonfirmasi, setSedangKonfirmasi] = useState<string | null>(
         null,
     );
@@ -472,7 +496,11 @@ export default function PemeriksaanKms({
 
             memuat = true;
             const urutan = ++permintaan.current;
-            void ambilAntreanHariIni(controller.signal, onSesiBerakhir)
+            void ambilAntreanHariIni(
+                controller.signal,
+                onSesiBerakhir,
+                periodeId,
+            )
                 .then((data) => {
                     if (
                         !hidup ||
@@ -484,6 +512,11 @@ export default function PemeriksaanKms({
 
                     setItems(data.items);
                     setMejaKms(data.mejaKms);
+                    setMetaPeriode({
+                        untuk: periodeId,
+                        periode: data.periode ?? null,
+                        tanggal: data.tanggal ?? null,
+                    });
                     setStatus('siap');
                 })
                 .catch((error: unknown) => {
@@ -517,7 +550,23 @@ export default function PemeriksaanKms({
             window.clearInterval(timer);
             document.removeEventListener('visibilitychange', segarkan);
         };
-    }, [versi, onSesiBerakhir, demo]);
+    }, [versi, onSesiBerakhir, demo, periodeId]);
+
+    const periodeAktif =
+        metaPeriode.untuk === periodeId ? metaPeriode.periode : null;
+    const tanggalAktif =
+        metaPeriode.untuk === periodeId ? metaPeriode.tanggal : null;
+    const labelPeriode = periodeAktif
+        ? namaBulan(periodeAktif)
+        : (periodeLabel ?? (periodeId ? namaBulan(periodeId) : null));
+    const tanggalLayanan =
+        !demo && tanggalAktif && tanggalAktif !== tanggalIsoHariIni()
+            ? `Antrean ${formatTanggalIso(tanggalAktif)}`
+            : tanggalHariIni();
+    const subjudul = labelPeriode
+        ? `Periode ${labelPeriode} · ${tanggalLayanan}`
+        : tanggalLayanan;
+    const periodeTautan = periodeAktif ?? (periodeId || null);
 
     const terbuka = items.filter(
         (item) => item.status !== 'done' && item.status !== 'cancelled',
@@ -677,13 +726,17 @@ export default function PemeriksaanKms({
     return (
         <Halaman
             judul="Pemeriksaan KMS"
-            subjudul={tanggalHariIni()}
+            subjudul={subjudul}
             ikon={demo ? ClipboardList : BadgeCheck}
             penuh="lg"
             aksi={
                 <>
                     <Link
-                        href="/kms/ruang-tunggu"
+                        href={
+                            periodeTautan
+                                ? `/kms/ruang-tunggu?periode=${encodeURIComponent(periodeTautan)}`
+                                : '/kms/ruang-tunggu'
+                        }
                         className="tombol-kedua"
                         target={demo ? '_blank' : undefined}
                         rel={demo ? 'noopener' : undefined}
@@ -1240,7 +1293,9 @@ export default function PemeriksaanKms({
                                 <p className="mt-2 max-w-prose text-sm text-muted-foreground">
                                     {demo
                                         ? 'Peserta akan muncul setelah petugas melakukan check-in.'
-                                        : 'Balita muncul di sini setelah didaftarkan hari ini.'}
+                                        : labelPeriode
+                                          ? `Belum ada antrean pada periode ${labelPeriode}. Balita muncul setelah didaftarkan.`
+                                          : 'Balita muncul di sini setelah didaftarkan hari ini.'}
                                 </p>
                             </div>
                         )}

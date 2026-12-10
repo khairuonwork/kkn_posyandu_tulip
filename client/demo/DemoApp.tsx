@@ -243,7 +243,15 @@ function PortalDemo({
                     onSesiBerakhir={() => undefined}
                 />
             ) : alamat === '/kms/selesai' && (peran === 'kms' || superAdmin) ? (
-                <KmsSelesai demo onSesiBerakhir={() => undefined} />
+                <KmsSelesai
+                    demo
+                    onSesiBerakhir={() => undefined}
+                    periodeId={periodeId}
+                    periodeLabel={
+                        data.periode.find((p) => p.id === periodeId)?.label ??
+                        null
+                    }
+                />
             ) : rute.nama === 'pelatihan' && superAdmin ? (
                 <PelatihanDemo sesi={sesiPelatihan} onSesi={setSesiPelatihan} />
             ) : (

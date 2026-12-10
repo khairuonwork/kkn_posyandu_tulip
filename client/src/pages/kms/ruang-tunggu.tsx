@@ -22,9 +22,11 @@ const KUNCI_SUARA = 'simpatik-suara-kms';
 export default function RuangTungguKms({
     onSesiBerakhir,
     demo = false,
+    periodeId,
 }: {
     onSesiBerakhir: () => void;
     demo?: boolean;
+    periodeId?: string;
 }) {
     const [terakhir, setTerakhir] = useState<PanggilanKms | null>(null);
     const [status, setStatus] = useState<'memuat' | 'siap' | 'galat'>(
@@ -152,6 +154,7 @@ export default function RuangTungguKms({
                     setelah,
                     controller.signal,
                     onSesiBerakhir,
+                    periodeId,
                 );
 
                 if (controller.signal.aborted) {
@@ -196,7 +199,7 @@ export default function RuangTungguKms({
             pemutar.current = null;
             hentikan.current?.();
         };
-    }, [demo, onSesiBerakhir, ucapkan]);
+    }, [demo, onSesiBerakhir, ucapkan, periodeId]);
 
     function matikan() {
         pemutar.current = null;

@@ -99,7 +99,11 @@ test('meja akun KMS tetap terlihat saat periode bulan ini belum tersedia', async
     try {
         const res = await fetch(`http://127.0.0.1:${address.port}/antrean-kms`);
         assert.equal(res.status, 200);
-        assert.deepEqual(await res.json(), { items: [], mejaKms: 3 });
+        const body = await res.json() as { items: unknown[]; mejaKms: number; periode: string | null; tanggal: string };
+        assert.deepEqual(body.items, []);
+        assert.equal(body.mejaKms, 3);
+        assert.equal(body.periode, null);
+        assert.match(body.tanggal, /^\d{4}-\d{2}-\d{2}$/);
     } finally {
         server.closeAllConnections();
         await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
@@ -111,6 +115,7 @@ test('GET /antrean-kms meneruskan tanggal hari ini ke sesiKms dan mengembalikan 
     const pool = {
         async query(sql: string, values: unknown[] = []) {
             calls.push({ sql, values });
+            if (sql.includes('AS "tanggalAntrean"')) return { rows: [{ id: 322, mejaKms: 1 }] };
             if (sql.includes('JOIN sasaran s ON s.id = q.sasaran_id')) {
                 return {
                     rows: [{
@@ -123,7 +128,6 @@ test('GET /antrean-kms meneruskan tanggal hari ini ke sesiKms dan mengembalikan 
                     }],
                 };
             }
-            if (sql.includes('LEFT JOIN pengguna_posyandu')) return { rows: [{ id: 322, mejaKms: 1 }] };
             return { rows: [] };
         },
     } as unknown as Pool;
@@ -148,11 +152,110 @@ test('GET /antrean-kms meneruskan tanggal hari ini ke sesiKms dan mengembalikan 
         const sesiQuery = calls[0];
         assert.match(sesiQuery.sql, /EXISTS \(SELECT 1 FROM sasaran s/);
         assert.match(sesiQuery.sql, /EXISTS \(\s*SELECT 1 FROM antrean_layanan q/);
-        assert.equal(sesiQuery.values.length, 4);
+        assert.equal(sesiQuery.values.length, 5);
         assert.match(String(sesiQuery.values[2]), /^\d{4}-\d{2}$/);
         assert.match(String(sesiQuery.values[3]), /^\d{4}-\d{2}-\d{2}$/);
+        assert.equal(sesiQuery.values[4], false);
         assert.equal(calls[1].values[0], 322);
         assert.equal(calls[1].values[1], sesiQuery.values[3]);
+    } finally {
+        server.closeAllConnections();
+        await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+    }
+});
+
+test('GET /antrean-kms?periode=2026-11 memakai periode eksplisit dan tanggal antrean fallback', async () => {
+    const calls: Array<{ sql: string; values: unknown[] }> = [];
+    const pool = {
+        async query(sql: string, values: unknown[] = []) {
+            calls.push({ sql, values });
+            if (sql.includes('AS "tanggalAntrean"')) {
+                return { rows: [{ id: 322, periode: '2026-11', mejaKms: 1, tanggalAntrean: '2026-12-10' }] };
+            }
+            if (sql.includes('JOIN sasaran s ON s.id = q.sasaran_id')) {
+                return {
+                    rows: [{
+                        id: 'antrean_20261210_88', anakId: 81, nomor: 1, urutan: 1,
+                        nama: 'Balita Uji', namaOrtu: 'Ibu Uji', rt: '01', status: 'kms_review',
+                        checkedInAt: '2026-12-10T03:06:49.432Z', mejaKms: null, tibaKms: false,
+                        sudahDiukur: true, catatan: null, catatanKhusus: null, catatanKms: null,
+                        masihMenyusui: null, asiEksklusif: null, ikutKb: null, jenisKb: null,
+                        kmsPetugasId: null, kmsPetugasNama: null,
+                    }],
+                };
+            }
+            return { rows: [] };
+        },
+    } as unknown as Pool;
+    const app = express();
+    app.use((req, _res, next) => {
+        req.pengguna = { id: 93, peran: 'kms', rt: null, aktif: true, posyanduIds: [1] };
+        next();
+    });
+    app.use(ruteAntrean(pool));
+    const server = app.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    const address = server.address();
+    assert.ok(address && typeof address !== 'string');
+    try {
+        const res = await fetch(`http://127.0.0.1:${address.port}/antrean-kms?periode=2026-11`);
+        assert.equal(res.status, 200);
+        const body = await res.json() as { items: Array<{ id: string }>; periode: string; tanggal: string };
+        assert.equal(body.periode, '2026-11');
+        assert.equal(body.tanggal, '2026-12-10');
+        assert.equal(body.items.length, 1);
+        assert.equal(body.items[0].id, 'antrean_20261210_88');
+        assert.equal(calls[0].values[2], '2026-11');
+        assert.equal(calls[0].values[4], true);
+        assert.equal(calls[1].values[0], 322);
+        assert.equal(calls[1].values[1], '2026-12-10');
+
+        const bad = await fetch(`http://127.0.0.1:${address.port}/antrean-kms?periode=salah`);
+        assert.equal(bad.status, 400);
+    } finally {
+        server.closeAllConnections();
+        await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+    }
+});
+
+test('POST /antrean-kms/:id/panggilan memakai periode dan tanggal dari baris antrean', async () => {
+    const calls: Array<{ sql: string; values: unknown[] }> = [];
+    const klien = {
+        async query(sql: string, values: unknown[] = []) {
+            calls.push({ sql, values });
+            if (sql.includes('FROM antrean_layanan q') && sql.includes('WHERE q.id=$1')) {
+                return { rows: [{ periodeId: 322, tanggal: '2026-12-10' }] };
+            }
+            if (sql.includes('SELECT up.meja_kms AS meja')) return { rows: [{ meja: 1 }] };
+            if (sql.includes('UPDATE antrean_layanan q SET')) return { rows: [{ nomor: 1 }] };
+            return { rows: [] };
+        },
+        release: () => {},
+    };
+    const pool = { connect: async () => klien, query: klien.query } as unknown as Pool;
+    const app = express();
+    app.use(express.json());
+    app.use((req, _res, next) => {
+        req.pengguna = { id: 93, peran: 'kms', rt: null, aktif: true, posyanduIds: [1] };
+        next();
+    });
+    app.use(ruteAntrean(pool));
+    const server = app.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    const address = server.address();
+    assert.ok(address && typeof address !== 'string');
+    try {
+        const res = await fetch(`http://127.0.0.1:${address.port}/antrean-kms/antrean_20261210_88/panggilan`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ aksi: 'panggil', meja: 1 }),
+        });
+        assert.equal(res.status, 200);
+        assert.deepEqual(await res.json(), { ok: true });
+        const update = calls.find(c => c.sql.includes('UPDATE antrean_layanan q SET'));
+        assert.ok(update);
+        assert.equal(update.values[1], 322);
+        assert.equal(update.values[2], '2026-12-10');
     } finally {
         server.closeAllConnections();
         await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));

@@ -21,7 +21,12 @@ import { ambilAntreanHariIni } from '@/lib/antrean-kms';
 
 import { Link } from '@/lib/nav';
 
-import { CONTOH_ANTREAN_KMS } from '@/pages/kms';
+import {
+    CONTOH_ANTREAN_KMS,
+    formatTanggalIso,
+    namaBulan,
+    tanggalIsoHariIni,
+} from '@/pages/kms';
 
 function bacaSelesai(): AntreanKms[] {
     try {
@@ -40,9 +45,13 @@ function bacaSelesai(): AntreanKms[] {
 export default function KmsSelesai({
     demo = false,
     onSesiBerakhir,
+    periodeId,
+    periodeLabel = null,
 }: {
     demo?: boolean;
     onSesiBerakhir: () => void;
+    periodeId?: string;
+    periodeLabel?: string | null;
 }) {
     const [selesai, setSelesai] = useState<AntreanKms[]>(() =>
         demo ? bacaSelesai() : [],
@@ -51,6 +60,11 @@ export default function KmsSelesai({
     const [status, setStatus] = useState<'memuat' | 'siap' | 'galat'>(
         demo ? 'siap' : 'memuat',
     );
+    const [metaPeriode, setMetaPeriode] = useState<{
+        untuk?: string;
+        periode: string | null;
+        tanggal: string | null;
+    }>({ untuk: periodeId, periode: null, tanggal: null });
 
     const [versi, setVersi] = useState(0);
 
@@ -59,11 +73,20 @@ export default function KmsSelesai({
             const controller = new AbortController();
 
             const ambil = () =>
-                void ambilAntreanHariIni(controller.signal, onSesiBerakhir)
-                    .then(({ items }) => {
+                void ambilAntreanHariIni(
+                    controller.signal,
+                    onSesiBerakhir,
+                    periodeId,
+                )
+                    .then(({ items, periode, tanggal }) => {
                         setSelesai(
                             items.filter((item) => item.status === 'done'),
                         );
+                        setMetaPeriode({
+                            untuk: periodeId,
+                            periode: periode ?? null,
+                            tanggal: tanggal ?? null,
+                        });
                         setStatus('siap');
                     })
 
@@ -101,12 +124,34 @@ export default function KmsSelesai({
         window.addEventListener('storage', perbarui);
 
         return () => window.removeEventListener('storage', perbarui);
-    }, [demo, onSesiBerakhir, versi]);
+    }, [demo, onSesiBerakhir, versi, periodeId]);
+
+    const periodeAktif =
+        metaPeriode.untuk === periodeId ? metaPeriode.periode : null;
+    const tanggalAktif =
+        metaPeriode.untuk === periodeId ? metaPeriode.tanggal : null;
+    const labelPeriode = periodeAktif
+        ? namaBulan(periodeAktif)
+        : (periodeLabel ?? (periodeId ? namaBulan(periodeId) : null));
+    const subjudulBagian = ['Pemeriksaan KMS'];
+
+    if (labelPeriode) {
+        subjudulBagian.push(`Periode ${labelPeriode}`);
+    }
+
+    if (demo) {
+        subjudulBagian.push('Data simulasi');
+    }
+
+    const judulTanggal =
+        !demo && tanggalAktif && tanggalAktif !== tanggalIsoHariIni()
+            ? `Antrean ${formatTanggalIso(tanggalAktif)}`
+            : 'Hari ini';
 
     return (
         <Halaman
             judul="Pemeriksaan selesai"
-            subjudul="Pemeriksaan KMS · Data simulasi"
+            subjudul={subjudulBagian.join(' · ')}
             ikon={CircleCheck}
 
             aksi={
@@ -125,7 +170,7 @@ export default function KmsSelesai({
                         id="judul-selesai-lengkap"
                         className="text-lg font-bold"
                     >
-                        Hari ini
+                        {judulTanggal}
                     </h2>
 
                     <p className="text-sm text-muted-foreground">

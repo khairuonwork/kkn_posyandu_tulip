@@ -4,7 +4,7 @@ import type { Pool } from "pg";
 
 import type { StatusAntrean } from "../repositories/antrean-repository.ts";
 import * as antreanRepo from "../repositories/antrean-repository.ts";
-import { daftarPanggilan, mejaAkunKms, sesiKms, ubahPanggilan } from "../repositories/panggilan-kms-repository.ts";
+import { antreanPanggilan, daftarPanggilan, mejaAkunKms, sesiKms, ubahPanggilan } from "../repositories/panggilan-kms-repository.ts";
 import { dalamTransaksi } from "../db/transaksi.ts";
 import { wajibBoleh } from "./middleware.ts";
 import { boleh } from "../auth/peran.ts";
@@ -89,23 +89,34 @@ export function ruteAntrean(pool: Pool): Router {
             gagal(res, 400, "Penanda panggilan tidak valid.");
             return;
         }
+        const periodeRaw = req.query.periode;
+        const periodeDipilih = periodeRaw === undefined || periodeRaw === "" ? null : periodeRaw;
+        if (periodeDipilih !== null && (typeof periodeDipilih !== "string" || !/^\d{4}-(0[1-9]|1[0-2])$/.test(periodeDipilih))) {
+            gagal(res, 400, "Periode antrean tidak valid.");
+            return;
+        }
         const pengguna = req.pengguna!;
         const tanggal = tanggalJakarta.format(new Date());
-        const sesi = await sesiKms(pool, pengguna, tanggal.slice(0, 7), tanggal);
+        const sesi = periodeDipilih
+            ? await sesiKms(pool, pengguna, periodeDipilih, tanggal, true)
+            : await sesiKms(pool, pengguna, tanggal.slice(0, 7), tanggal, false);
+        const tanggalAktif = sesi?.tanggalAntrean ?? tanggal;
         res.set("Cache-Control", "no-store");
         if (req.path === "/panggilan-kms") {
-            const lingkup = sesi ? `${sesi.id}:${tanggal}` : null;
-            const panggilan = sesi ? await daftarPanggilan(pool, sesi.id, tanggal, req.query.lingkup === lingkup ? setelah : null) : [];
+            const lingkup = sesi ? `${sesi.id}:${tanggalAktif}` : null;
+            const panggilan = sesi ? await daftarPanggilan(pool, sesi.id, tanggalAktif, req.query.lingkup === lingkup ? setelah : null) : [];
             res.json({ panggilan, lingkup });
             return;
         }
-        const items = sesi ? await antreanRepo.daftar(pool, pengguna, sesi.id, tanggal) : [];
+        const items = sesi ? await antreanRepo.daftar(pool, pengguna, sesi.id, tanggalAktif) : [];
         const prioritas = sesi ? await prioritasUntukAnak(pool, sesi.id, items.map(item => item.anakId)) : new Map();
         res.json({
             items: items.map(({ id, anakId, nomor, urutan, nama, namaOrtu, rt, status, checkedInAt, mejaKms, tibaKms, sudahDiukur, catatan, catatanKhusus, catatanKms, masihMenyusui, asiEksklusif, ikutKb, jenisKb, kmsPetugasId, kmsPetugasNama }) => ({
                 id, anakId, nomor, urutan, nama, namaOrtu, rt, status, checkedInAt, mejaKms, tibaKms, sudahDiukur, catatan, catatanKhusus, catatanKms, masihMenyusui, asiEksklusif, ikutKb, jenisKb, kmsPetugasId, kmsPetugasNama, prioritasKms: prioritas.get(anakId) ?? null,
             })),
             mejaKms: sesi ? sesi.mejaKms : await mejaAkunKms(pool, pengguna.id),
+            periode: sesi?.periode ?? (periodeDipilih || null),
+            tanggal: tanggalAktif,
         });
     });
 
@@ -119,11 +130,10 @@ export function ruteAntrean(pool: Pool): Router {
             return;
         }
         const pengguna = req.pengguna!;
-        const tanggal = tanggalJakarta.format(new Date());
-        const sesi = await sesiKms(pool, pengguna, tanggal.slice(0, 7), tanggal);
-        if (!sesi) { gagal(res, 404, "Sesi antrean belum tersedia."); return; }
+        const target = await antreanPanggilan(pool, pengguna, id);
+        if (!target) { gagal(res, 404, "Sesi antrean belum tersedia."); return; }
         const hasil = await dalamTransaksi(pool, { pengguna: pengguna.id, sumber: "web-kms" }, db =>
-            ubahPanggilan(db, pengguna.id, sesi.id, tanggal, id, aksi, meja));
+            ubahPanggilan(db, pengguna.id, target.periodeId, target.tanggal, id, aksi, meja));
         if (hasil === "tanpa-meja") {
             gagal(res, 403, "Meja KMS belum ditetapkan atau sesi sudah ditutup.");
             return;

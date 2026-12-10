@@ -737,6 +737,8 @@ export function Layar({
             <PemeriksaanKms
                 demo={!modeDataLive}
                 onSesiBerakhir={onSesiBerakhir}
+                periodeId={periodeId}
+                periodeLabel={periode?.label ?? null}
             />
         );
     }

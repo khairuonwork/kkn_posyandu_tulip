@@ -179,6 +179,15 @@ function Portal({
         onSesiBerakhir,
     );
     const periodeId = berandaServer.periodeAktif;
+    const ruteKms =
+        rute.nama === 'kms' ||
+        rute.nama === 'kms-selesai' ||
+        rute.nama === 'ruang-tunggu-kms';
+    const periodeKms =
+        periodePilihan || berandaServer.periode.at(-1)?.id || periodeId;
+    const periodeAktif = ruteKms ? periodeKms : periodeId;
+    const labelPeriodeKms =
+        berandaServer.periode.find((p) => p.id === periodeAktif)?.label ?? null;
     const akun = usePenggunaServer(
         peran === 'admin' && rute.nama === 'pengaturan',
         onSesiBerakhir,
@@ -219,7 +228,16 @@ function Portal({
     }
 
     if (rute.nama === 'ruang-tunggu-kms') {
-        return <RuangTungguKms onSesiBerakhir={onSesiBerakhir} />;
+        const periodeRuangTunggu =
+            new URLSearchParams(alamat.split('?')[1] ?? '').get('periode') ??
+            (periodeKms || undefined);
+
+        return (
+            <RuangTungguKms
+                onSesiBerakhir={onSesiBerakhir}
+                periodeId={periodeRuangTunggu}
+            />
+        );
     }
 
     return (
@@ -232,7 +250,7 @@ function Portal({
                     ? 'Superadmin · seluruh Posyandu'
                     : `${posyanduNama ?? 'Posyandu'} · RW ${rw ?? '—'}`
             }
-            periodeId={periodeId}
+            periodeId={periodeAktif}
             periode={berandaServer.periode}
             onPindahPeriode={setPeriodePilihan}
             kakiSidebar={
@@ -245,7 +263,11 @@ function Portal({
         >
             <PenandaPelatihan superAdmin={superAdmin} />
             {rute.nama === 'kms-selesai' ? (
-                <KmsSelesai onSesiBerakhir={onSesiBerakhir} />
+                <KmsSelesai
+                    onSesiBerakhir={onSesiBerakhir}
+                    periodeId={periodeAktif}
+                    periodeLabel={labelPeriodeKms}
+                />
             ) : rute.nama === 'bantuan' ? (
                 <Bantuan onSesiBerakhir={onSesiBerakhir} />
             ) : rute.nama === 'pelatihan' ? (
@@ -261,7 +283,7 @@ function Portal({
                     rute={rute}
                     peran={peran}
                     onSesiBerakhir={onSesiBerakhir}
-                    periodeId={periodeId}
+                    periodeId={periodeAktif}
                     onPindahPeriode={setPeriodePilihan}
                     tabLaporan={tabLaporan}
                     onGantiTabLaporan={setTabLaporan}
