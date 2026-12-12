@@ -2,7 +2,7 @@ import type { Pool, PoolClient } from "pg";
 
 import type { PenggunaAktif } from "../auth/peran.ts";
 import { prioritasUntukAnak } from "../services/prioritas-kms.ts";
-import { ubahPanggilan } from "./panggilan-kms-repository.ts";
+import { SUDAH_DIUKUR, ubahPanggilan } from "./panggilan-kms-repository.ts";
 
 export type StatusAntrean = "waiting" | "called" | "serving" | "kms_review" | "done" | "cancelled";
 
@@ -39,12 +39,6 @@ export type BarisAntrean = {
     tibaKms: boolean;
     sudahDiukur: boolean;
 };
-
-const SUDAH_DIUKUR = `EXISTS (
-    SELECT 1 FROM pengukuran ukur WHERE ukur.anak_id=s.anak_id
-        AND ukur.periode_id=q.periode_id
-        AND ukur.status_kehadiran='hadir' AND ukur.bb_kg > 0 AND ukur.tinggi_cm > 0
-)`;
 
 const PILIH = `SELECT q.id, q.periode_id AS "periodeId", q.sasaran_id AS "sasaranId", a.id AS "anakId",
                       to_char(q.tanggal, 'YYYY-MM-DD') AS tanggal,
@@ -360,6 +354,7 @@ export async function panggilKmsBerikutnya(
         `SELECT q.id, s.anak_id::int AS "anakId", q.urutan
            FROM antrean_layanan q JOIN sasaran s ON s.id=q.sasaran_id
           WHERE q.periode_id=$1 AND q.tanggal=$2::date AND q.status NOT IN ('done','cancelled') AND q.kms_petugas_id IS NULL AND q.meja_kms IS NULL
+            AND ${SUDAH_DIUKUR}
           ORDER BY q.urutan`,
         [periodeId, tanggal],
     )).rows;

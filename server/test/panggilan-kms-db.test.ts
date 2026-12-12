@@ -48,6 +48,14 @@ test('panggilan KMS melindungi peserta dan meja serentak, lalu selesai setelah t
             tx(id, (klien) => ubahPanggilan(klien, id, periodeId, tanggal, peserta, tindakan));
         assert.equal(await aksi(tanpaMeja, a.id, 'panggil'), 'tanpa-meja');
         assert.equal(await aksi(luar, a.id, 'panggil'), 'tanpa-meja');
+        const petugas = { ...pengguna, id: mejaSatu, peran: 'kms' as const };
+        assert.equal(await aksi(mejaSatu, a.id, 'panggil'), 'bentrok');
+        assert.equal((await tx(mejaSatu, klien => panggilKmsBerikutnya(klien, petugas, periodeId, tanggal))).status, 'kosong');
+
+        await simpanPengukuran(db.pool, pengguna, payloadUji(anak[0]));
+        await simpanPengukuran(db.pool, pengguna, payloadUji(anak[1]));
+        assert.ok((await daftarPeserta()).every(item => item.sudahDiukur));
+
         const serentak = await Promise.all([aksi(mejaSatu, a.id, 'panggil'), aksi(mejaDua, a.id, 'panggil')]);
         assert.deepEqual(serentak.toSorted(), ['bentrok', 'berhasil']);
         const pemenang = serentak[0] === 'berhasil' ? mejaSatu : mejaDua;
@@ -64,12 +72,9 @@ test('panggilan KMS melindungi peserta dan meja serentak, lalu selesai setelah t
         assert.deepEqual(await daftarPanggilan(db.pool, periodeId, tanggal, null), rekaman.slice(-1));
         assert.deepEqual(await daftarPanggilan(db.pool, periodeId, tanggal, rekaman.at(-1)!.id), []);
 
-        const petugas = { ...pengguna, id: mejaSatu, peran: 'kms' as const };
         const selesai = () => tx(mejaSatu, (klien) => konfirmasiKms(klien, petugas, a.id, true, 'Catatan uji'));
         assert.equal(await selesai(), null);
         assert.equal(await aksi(mejaSatu, a.id, 'tiba'), 'berhasil');
-        assert.equal(await selesai(), null);
-        await simpanPengukuran(db.pool, pengguna, payloadUji(anak[0]));
         const [diukur] = await daftarPeserta();
         assert.equal(diukur.nomor, a.nomor);
         assert.equal(diukur.mejaKms, 1);

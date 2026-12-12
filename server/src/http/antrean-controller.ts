@@ -108,7 +108,8 @@ export function ruteAntrean(pool: Pool): Router {
             res.json({ panggilan, lingkup });
             return;
         }
-        const items = sesi ? await antreanRepo.daftar(pool, pengguna, sesi.id, tanggalAktif) : [];
+        const semua = sesi ? await antreanRepo.daftar(pool, pengguna, sesi.id, tanggalAktif) : [];
+        const items = semua.filter(item => item.sudahDiukur || item.mejaKms != null || item.status === "done");
         const prioritas = sesi ? await prioritasUntukAnak(pool, sesi.id, items.map(item => item.anakId)) : new Map();
         res.json({
             items: items.map(({ id, anakId, nomor, urutan, nama, namaOrtu, rt, status, checkedInAt, mejaKms, tibaKms, sudahDiukur, catatan, catatanKhusus, catatanKms, masihMenyusui, asiEksklusif, ikutKb, jenisKb, kmsPetugasId, kmsPetugasNama }) => ({

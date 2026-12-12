@@ -47,7 +47,7 @@ export function ruteKonfirmasiWa(pool: Pool): Router {
     );
     rute.post(
         "/anak/:id/konfirmasi-whatsapp",
-        wajibBoleh("ubah-anak"),
+        wajibBoleh(["ubah-anak", "konfirmasi-kms"]),
         tolakKaderWeb,
         async (req, res, next) => {
             const id = Number(req.params.id);

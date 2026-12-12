@@ -3,6 +3,12 @@ import type { PenggunaAktif } from "../auth/peran.ts";
 
 export type AksiPanggilan = "panggil" | "ulang" | "tiba" | "kembalikan";
 
+export const SUDAH_DIUKUR = `EXISTS (
+    SELECT 1 FROM pengukuran ukur WHERE ukur.anak_id=s.anak_id
+        AND ukur.periode_id=q.periode_id
+        AND ukur.status_kehadiran='hadir' AND ukur.bb_kg > 0 AND ukur.tinggi_cm > 0
+)`;
+
 export async function mejaAkunKms(pool: Pool, penggunaId: number): Promise<number | null> {
     const { rows } = await pool.query<{ mejaKms: number | null }>(
         `SELECT meja_kms AS "mejaKms" FROM pengguna_posyandu
@@ -30,12 +36,18 @@ export async function sesiKms(
                 up.meja_kms AS "mejaKms",
                 (SELECT to_char(coalesce(
                     max(q.tanggal) FILTER (WHERE q.tanggal = $4::date),
+                    max(q.tanggal) FILTER (WHERE q.status <> 'cancelled' AND ukur.id IS NOT NULL),
                     max(q.tanggal) FILTER (WHERE q.status <> 'cancelled'),
                     max(q.tanggal)
                 ), 'YYYY-MM-DD')
                    FROM antrean_layanan q
                    JOIN sasaran s ON s.id = q.sasaran_id
                    JOIN anak a ON a.id = s.anak_id AND a.deleted_at IS NULL
+                   LEFT JOIN pengukuran ukur ON ukur.anak_id = s.anak_id
+                        AND ukur.periode_id = q.periode_id
+                        AND ukur.status_kehadiran = 'hadir'
+                        AND ukur.bb_kg > 0
+                        AND ukur.tinggi_cm > 0
                   WHERE q.periode_id = p.id) AS "tanggalAntrean"
            FROM periode p
            LEFT JOIN pengguna_posyandu up ON up.posyandu_id=p.posyandu_id AND up.pengguna_id=$1
@@ -110,7 +122,8 @@ export async function ubahPanggilan(
           WHERE q.id=$1 AND q.periode_id=$2 AND q.tanggal=$3::date
             AND q.status NOT IN ('done', 'cancelled')
             AND EXISTS (SELECT 1 FROM sasaran s JOIN anak a ON a.id=s.anak_id
-                        WHERE s.id=q.sasaran_id AND a.deleted_at IS NULL)
+                        WHERE s.id=q.sasaran_id AND a.deleted_at IS NULL
+                          AND ($5 <> 'panggil' OR ${SUDAH_DIUKUR}))
             AND (($5='panggil' AND q.meja_kms IS NULL AND q.kms_petugas_id IS NULL AND NOT EXISTS (
                    SELECT 1 FROM antrean_layanan aktif
                     WHERE aktif.periode_id=$2 AND aktif.tanggal=$3::date AND (aktif.meja_kms=$4 OR aktif.kms_petugas_id=$6)

@@ -72,6 +72,7 @@ export const CONTOH_ANTREAN_KMS: AntreanKms[] = [
         rt: '02',
         status: 'kms_review',
         checkedInAt: '2026-10-11T08:30:00Z',
+        sudahDiukur: true,
         catatan: 'Membawa Buku KIA.',
         masihMenyusui: true,
         ikutKb: true,
@@ -88,6 +89,7 @@ export const CONTOH_ANTREAN_KMS: AntreanKms[] = [
         rt: '01',
         status: 'kms_review',
         checkedInAt: '2026-10-11T08:42:00Z',
+        sudahDiukur: true,
         prioritasKms: { skor: 500, jumlahT: 0, alasan: ['Gizi buruk'] },
     },
     {
@@ -99,6 +101,7 @@ export const CONTOH_ANTREAN_KMS: AntreanKms[] = [
         rt: '01',
         status: 'done',
         checkedInAt: '2026-10-11T08:15:00Z',
+        sudahDiukur: true,
     },
 ];
 
@@ -437,15 +440,9 @@ export default function PemeriksaanKms({
 
             return saved
                 ? (JSON.parse(saved) as AntreanKms[])
-                : CONTOH_ANTREAN_KMS.map((item) => ({
-                      ...item,
-                      sudahDiukur: true,
-                  }));
+                : CONTOH_ANTREAN_KMS;
         } catch {
-            return CONTOH_ANTREAN_KMS.map((item) => ({
-                ...item,
-                sudahDiukur: true,
-            }));
+            return CONTOH_ANTREAN_KMS;
         }
     });
     const [status, setStatus] = useState<'memuat' | 'siap' | 'galat'>(
@@ -569,7 +566,10 @@ export default function PemeriksaanKms({
     const periodeTautan = periodeAktif ?? (periodeId || null);
 
     const terbuka = items.filter(
-        (item) => item.status !== 'done' && item.status !== 'cancelled',
+        (item) =>
+            item.status !== 'done' &&
+            item.status !== 'cancelled' &&
+            (item.sudahDiukur === true || item.mejaKms != null),
     );
     const aktif = terbuka.filter((item) => item.mejaKms != null);
     const menunggu = terbuka
@@ -763,9 +763,9 @@ export default function PemeriksaanKms({
                                             nama: `Peserta simulasi ${nomorAwal + index + 1}`,
                                             namaOrtu: null,
                                             rt: null,
-                                            status: 'waiting',
+                                            status: 'kms_review',
                                             checkedInAt,
-                                            sudahDiukur: index % 2 === 0,
+                                            sudahDiukur: true,
                                         }),
                                     );
 
@@ -786,12 +786,7 @@ export default function PemeriksaanKms({
                                 localStorage.removeItem(
                                     'simulasi-kms-panggilan',
                                 );
-                                setItems(
-                                    CONTOH_ANTREAN_KMS.map((item) => ({
-                                        ...item,
-                                        sudahDiukur: true,
-                                    })),
-                                );
+                                setItems(CONTOH_ANTREAN_KMS);
                                 setPesan(
                                     'Data simulasi dikembalikan ke kondisi awal.',
                                 );
@@ -1292,10 +1287,10 @@ export default function PemeriksaanKms({
                                 </h3>
                                 <p className="mt-2 max-w-prose text-sm text-muted-foreground">
                                     {demo
-                                        ? 'Peserta akan muncul setelah petugas melakukan check-in.'
+                                        ? 'Peserta akan muncul setelah selesai diukur.'
                                         : labelPeriode
-                                          ? `Belum ada antrean pada periode ${labelPeriode}. Balita muncul setelah didaftarkan.`
-                                          : 'Balita muncul di sini setelah didaftarkan hari ini.'}
+                                          ? `Belum ada balita yang sudah diukur pada periode ${labelPeriode}. Balita muncul setelah selesai diukur.`
+                                          : 'Balita muncul di sini setelah selesai diukur hari ini.'}
                                 </p>
                             </div>
                         )}
@@ -1333,11 +1328,9 @@ export default function PemeriksaanKms({
                                                             )}
                                                         </span>
                                                     )}
-                                                    <span className="inline-flex items-center gap-1 rounded-full border border-tone-amber/20 bg-tone-amber-bg px-2.5 py-0.5 text-xs font-bold text-tone-amber">
-                                                        <Clock className="size-3" />
-                                                        {item.sudahDiukur
-                                                            ? 'Sudah diukur'
-                                                            : 'Belum diukur'}
+                                                    <span className="inline-flex items-center gap-1 rounded-full border border-tone-green/25 bg-tone-green-bg px-2.5 py-0.5 text-xs font-bold text-tone-green">
+                                                        <CircleCheck className="size-3" />
+                                                        Sudah diukur
                                                     </span>
                                                 </div>
                                                 <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground sm:text-sm">

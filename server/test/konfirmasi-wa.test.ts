@@ -97,9 +97,13 @@ test("konfirmasi dibatasi per anak, periode, wilayah dan peran", async () => {
         assert.equal((await post(1, "2026-10", false)).status, 404);
         assert.deepEqual(await list("2026-10"), []);
         pengguna = { ...pengguna, posyanduIds: [7], peran: "kms" };
-        assert.equal((await post(1, "2026-10", false)).status, 403);
+        assert.equal((await post(1, "2026-10", false, false)).status, 200);
+        assert.deepEqual(await list("2026-10"), []);
+        assert.equal((await post(1, "2026-10", true, true)).status, 200);
+        assert.deepEqual(await list("2026-10"), [1]);
         pengguna = { ...pengguna, peran: "kader" };
-        assert.equal((await post(1, "2026-10", false)).status, 200);
+        assert.equal((await post(1, "2026-10", false, false)).status, 403);
+        assert.equal((await post(1, "2026-10", false, true)).status, 200);
         assert.deepEqual(await list("2026-10"), []);
     } finally {
         server.closeAllConnections();

@@ -256,6 +256,58 @@ test('POST /antrean-kms/:id/panggilan memakai periode dan tanggal dari baris ant
         assert.ok(update);
         assert.equal(update.values[1], 322);
         assert.equal(update.values[2], '2026-12-10');
+        assert.match(update.sql, /bb_kg > 0 AND ukur\.tinggi_cm > 0/);
+    } finally {
+        server.closeAllConnections();
+        await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+    }
+});
+
+test('GET /antrean-kms menyaring balita belum diukur kecuali yang sedang di meja atau sudah selesai', async () => {
+    const calls: Array<{ sql: string; values: unknown[] }> = [];
+    const baseItem = {
+        urutan: 1, namaOrtu: 'Ibu Uji', rt: '01', checkedInAt: '2026-12-10T03:06:49.432Z',
+        tibaKms: false, catatan: null, catatanKhusus: null, catatanKms: null,
+        masihMenyusui: null, asiEksklusif: null, ikutKb: null, jenisKb: null,
+        kmsPetugasId: null, kmsPetugasNama: null,
+    };
+    const pool = {
+        async query(sql: string, values: unknown[] = []) {
+            calls.push({ sql, values });
+            if (sql.includes('AS "tanggalAntrean"')) {
+                return { rows: [{ id: 322, periode: '2026-12', mejaKms: 1, tanggalAntrean: '2026-12-10' }] };
+            }
+            if (sql.includes('JOIN sasaran s ON s.id = q.sasaran_id')) {
+                return {
+                    rows: [
+                        { ...baseItem, id: 'antrean_20261210_1', anakId: 11, nomor: 1, nama: 'Belum Diukur', status: 'waiting', mejaKms: null, sudahDiukur: false },
+                        { ...baseItem, id: 'antrean_20261210_2', anakId: 12, nomor: 2, nama: 'Sudah Diukur', status: 'kms_review', mejaKms: null, sudahDiukur: true },
+                        { ...baseItem, id: 'antrean_20261210_3', anakId: 13, nomor: 3, nama: 'Di Meja', status: 'waiting', mejaKms: 1, sudahDiukur: false },
+                        { ...baseItem, id: 'antrean_20261210_4', anakId: 14, nomor: 4, nama: 'Sudah Selesai', status: 'done', mejaKms: 1, sudahDiukur: false },
+                    ],
+                };
+            }
+            return { rows: [] };
+        },
+    } as unknown as Pool;
+    const app = express();
+    app.use((req, _res, next) => {
+        req.pengguna = { id: 93, peran: 'kms', rt: null, aktif: true, posyanduIds: [1] };
+        next();
+    });
+    app.use(ruteAntrean(pool));
+    const server = app.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    const address = server.address();
+    assert.ok(address && typeof address !== 'string');
+    try {
+        const res = await fetch(`http://127.0.0.1:${address.port}/antrean-kms`);
+        assert.equal(res.status, 200);
+        const body = await res.json() as { items: Array<{ id: string }> };
+        assert.deepEqual(
+            body.items.map(item => item.id),
+            ['antrean_20261210_2', 'antrean_20261210_3', 'antrean_20261210_4'],
+        );
     } finally {
         server.closeAllConnections();
         await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));

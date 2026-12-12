@@ -27,7 +27,7 @@ export function TabStatus({
     ambang,
     umur,
     sumberLive = false,
-    alasanTanpaDataWa,
+    alasanTanpaWa,
     tersembunyi,
     onInfoKiaChange,
     onBukaWa,
@@ -47,7 +47,7 @@ export function TabStatus({
     ambang: AmbangDetail;
     umur: number | null;
     sumberLive?: boolean;
-    alasanTanpaDataWa: string | null;
+    alasanTanpaWa: string | null;
     tersembunyi: boolean;
     onInfoKiaChange: (info: DiskusiKiaWa | null) => void;
     onBukaWa: (info: DiskusiKiaWa | null) => void;
@@ -168,16 +168,10 @@ export function TabStatus({
                     periode={periode.id}
                     sumberLive={sumberLive}
                     alasanTanpaWa={
-                        peran === 'kms' || peran === 'kader'
-                            ? undefined
-                            : alasanTanpaDataWa
+                        peran === 'kader' ? undefined : alasanTanpaWa
                     }
                     onInfoKiaChange={onInfoKiaChange}
-                    onKirimWa={
-                        peran === 'kms' || peran === 'kader'
-                            ? undefined
-                            : onBukaWa
-                    }
+                    onKirimWa={peran === 'kader' ? undefined : onBukaWa}
                 />
             )}
         </>

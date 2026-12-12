@@ -74,8 +74,8 @@ export default function DetailAnak({
     const bolehUbah =
         peran !== 'kms' && peran !== 'kader' && onSimpan !== undefined;
     const bolehCetak = peran !== 'kader' && peran !== 'kms';
-    // Kader di web hanya melihat; pengiriman WhatsApp lewat tablet.
-    const bolehWa = peran !== 'kms' && peran !== 'kader';
+    // Kader di web hanya melihat; kader KMS, bidan, dan admin dapat mengirim WhatsApp.
+    const bolehWa = peran !== 'kader';
     const terbaru = terbaruUntuk(pengukuran, periode);
     const nama = namaTampil(anak.nama);
     const inisial = nama
@@ -167,8 +167,12 @@ export default function DetailAnak({
         (nomorTujuan !== null
             ? null
             : (noWa ?? '').trim() === ''
-              ? 'Nomor WhatsApp orang tua belum diisi. Isi lewat Ubah data, atau kirim dari bagian bawah tab Status Gizi.'
-              : 'Nomor WhatsApp orang tua tidak sah. Periksa lewat Ubah data.');
+              ? bolehUbah
+                  ? 'Nomor WhatsApp orang tua belum diisi. Isi lewat Ubah data.'
+                  : 'Nomor WhatsApp orang tua belum diisi. Minta bidan atau admin melengkapinya pada data balita.'
+              : bolehUbah
+                ? 'Nomor WhatsApp orang tua tidak sah. Periksa lewat Ubah data.'
+                : 'Nomor WhatsApp orang tua tidak sah. Minta bidan atau admin memeriksanya pada data balita.');
 
     // Titik kurva hanya dari pengukuran yang punya umur dan berat sekaligus.
     const riwayatKurva = pengukuran
@@ -457,7 +461,7 @@ export default function DetailAnak({
                     ambang={ambang}
                     umur={umur}
                     sumberLive={sumberLive}
-                    alasanTanpaDataWa={alasanTanpaDataWa}
+                    alasanTanpaWa={alasanTanpaWa}
                     tersembunyi={tabAktif !== 'status'}
                     onInfoKiaChange={setInfoKiaWa}
                     onBukaWa={(info) => {

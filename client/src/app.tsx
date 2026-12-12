@@ -182,7 +182,8 @@ function Portal({
     const ruteKms =
         rute.nama === 'kms' ||
         rute.nama === 'kms-selesai' ||
-        rute.nama === 'ruang-tunggu-kms';
+        rute.nama === 'ruang-tunggu-kms' ||
+        (rute.nama === 'detail' && rute.dariKms === true);
     const periodeKms =
         periodePilihan || berandaServer.periode.at(-1)?.id || periodeId;
     const periodeAktif = ruteKms ? periodeKms : periodeId;
@@ -200,7 +201,7 @@ function Portal({
     const detailServer = useDetailAnakServer(
         rute.nama === 'detail' || rute.nama === 'riwayat' ? rute.id : null,
         onSesiBerakhir,
-        periodeId,
+        periodeAktif,
         revisiProfil,
     );
     const laporanServer = useLaporanServer(
