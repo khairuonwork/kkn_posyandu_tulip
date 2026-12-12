@@ -97,6 +97,10 @@ export function tautanWa(nomor: string, pesan: string): string {
     return `https://wa.me/${nomor}?text=${encodeURIComponent(pesan)}`;
 }
 
+export function tautanWaWeb(nomor: string, pesan: string): string {
+    return `https://web.whatsapp.com/send?phone=${nomor}&text=${encodeURIComponent(pesan)}`;
+}
+
 export type DiskusiKiaWa = {
     kelompokLabel: string;
     ya: number;

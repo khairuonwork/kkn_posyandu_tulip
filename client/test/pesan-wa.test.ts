@@ -14,6 +14,7 @@ import {
     nomorTampil,
     susunPesan,
     tautanWa,
+    tautanWaWeb,
 } from '../src/lib/pesan-wa.ts';
 import type { Pengukuran } from '../src/types/posyandu.ts';
 
@@ -71,6 +72,10 @@ describe('nomor WhatsApp', () => {
         assert.equal(
             tautanWa('6283184447563', 'Halo\nIbu'),
             'https://wa.me/6283184447563?text=Halo%0AIbu',
+        );
+        assert.equal(
+            tautanWaWeb('6283184447563', 'Halo\nIbu & #1'),
+            'https://web.whatsapp.com/send?phone=6283184447563&text=Halo%0AIbu%20%26%20%231',
         );
     });
 });

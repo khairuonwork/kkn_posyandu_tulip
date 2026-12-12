@@ -11,13 +11,53 @@
  * dikirim tanpa baris tautan, dan dialog menyebutkannya.
  */
 
-import { ExternalLink, Info } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Check, Copy, ExternalLink, Info } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import Dialog, { KakiDialog } from '@/components/dialog';
 import IkonWhatsApp from '@/components/ikon-whatsapp';
-import { nomorTampil, tautanWa } from '@/lib/pesan-wa';
+import { nomorTampil, tautanWa, tautanWaWeb } from '@/lib/pesan-wa';
 
 type Tahap = 'menyiapkan' | 'siap' | 'tanpa-tautan';
+
+function perangkatSeluler(): boolean {
+    return (
+        typeof navigator !== 'undefined' &&
+        (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+            (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))
+    );
+}
+
+async function salinTeks(teks: string): Promise<boolean> {
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        try {
+            await navigator.clipboard.writeText(teks);
+
+            return true;
+        } catch {
+            // Lanjut ke fallback textarea untuk HTTP LAN tanpa clipboard API.
+        }
+    }
+
+    if (typeof document === 'undefined') {
+        return false;
+    }
+
+    const area = document.createElement('textarea');
+    area.value = teks;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+
+    try {
+        return document.execCommand('copy');
+    } catch {
+        return false;
+    } finally {
+        document.body.removeChild(area);
+    }
+}
 
 export default function DialogKirimWa({
     nama,
@@ -47,6 +87,20 @@ export default function DialogKirimWa({
         buatTautan === undefined ? susun(null) : '',
     );
     const [pesanAwal, setPesanAwal] = useState(pesan);
+    const [sudahDibuka, setSudahDibuka] = useState(false);
+    const [statusSalin, setStatusSalin] = useState<
+        'idle' | 'berhasil' | 'gagal'
+    >('idle');
+    const timerSalin = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const seluler = perangkatSeluler();
+
+    useEffect(() => {
+        return () => {
+            if (timerSalin.current !== null) {
+                clearTimeout(timerSalin.current);
+            }
+        };
+    }, []);
 
     useEffect(() => {
         if (buatTautan === undefined) {
@@ -75,6 +129,23 @@ export default function DialogKirimWa({
     }, []);
 
     const menyiapkan = tahap === 'menyiapkan';
+    const salinPesan = async () => {
+        const berhasil = await salinTeks(pesan);
+        setStatusSalin(berhasil ? 'berhasil' : 'gagal');
+
+        if (timerSalin.current !== null) {
+            clearTimeout(timerSalin.current);
+        }
+
+        timerSalin.current = setTimeout(() => {
+            setStatusSalin('idle');
+            timerSalin.current = null;
+        }, 2500);
+    };
+    const bukaTautan = (url: string) => {
+        window.open(url, '_blank', 'noopener,noreferrer');
+        setSudahDibuka(true);
+    };
 
     return (
         <Dialog
@@ -84,7 +155,7 @@ export default function DialogKirimWa({
             lebar="w-[720px]"
             ikon={IkonWhatsApp as any}
             onTutup={onTutup}
-            berubah={pesan !== pesanAwal}
+            berubah={!sudahDibuka && pesan !== pesanAwal}
         >
             <div className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-7 py-4.5">
                 <div>
@@ -155,6 +226,23 @@ export default function DialogKirimWa({
                         Pratinjau ringkasan dan PDF
                     </a>
                 )}
+                {sudahDibuka && (
+                    <p
+                        role="status"
+                        className="pesan-masuk flex items-start gap-2.5 rounded-lg border border-border bg-surface-subtle px-3.5 py-2.5 text-sm text-foreground"
+                    >
+                        <Info
+                            className="mt-0.5 size-4 shrink-0 text-primary"
+                            strokeWidth={2.5}
+                            aria-hidden="true"
+                        />
+                        <span>
+                            {seluler
+                                ? 'WhatsApp dibuka. Periksa kembali lalu tekan Kirim di dalam WhatsApp.'
+                                : "WhatsApp dibuka di tab baru. Periksa draf lalu tekan Kirim di sana. Jika WhatsApp Web meminta 'Gunakan di Sini' atau draf belum terisi, tutup tab WhatsApp Web lain lalu klik lagi, atau gunakan Salin pesan."}
+                        </span>
+                    </p>
+                )}
             </div>
 
             <KakiDialog>
@@ -162,26 +250,61 @@ export default function DialogKirimWa({
                     type="button"
                     data-tutup-dialog
                     onClick={onTutup}
-                    className="tombol-kedua px-5.5"
+                    className="tombol-kedua px-4.5"
                 >
-                    Batal
+                    {sudahDibuka ? 'Selesai' : 'Batal'}
                 </button>
                 <button
                     type="button"
                     disabled={menyiapkan || pesan.trim() === ''}
-                    onClick={() => {
-                        window.open(
-                            tautanWa(nomor, pesan),
-                            '_blank',
-                            'noopener,noreferrer',
-                        );
-                        onTutup();
-                    }}
-                    className="tombol-utama px-5.5 disabled:opacity-50"
+                    onClick={() => void salinPesan()}
+                    className="tombol-kedua px-4.5 disabled:opacity-50"
                 >
-                    <IkonWhatsApp className="size-5" />
-                    Buka WhatsApp
+                    {statusSalin === 'berhasil' ? (
+                        <Check className="size-4" aria-hidden="true" />
+                    ) : (
+                        <Copy className="size-4" aria-hidden="true" />
+                    )}
+                    {statusSalin === 'berhasil'
+                        ? 'Pesan disalin'
+                        : statusSalin === 'gagal'
+                          ? 'Gagal menyalin'
+                          : 'Salin pesan'}
                 </button>
+                {seluler ? (
+                    <button
+                        type="button"
+                        disabled={menyiapkan || pesan.trim() === ''}
+                        onClick={() => bukaTautan(tautanWa(nomor, pesan))}
+                        className="tombol-utama px-5 disabled:opacity-50"
+                    >
+                        <IkonWhatsApp className="size-5" />
+                        Buka WhatsApp
+                    </button>
+                ) : (
+                    <>
+                        <button
+                            type="button"
+                            disabled={menyiapkan || pesan.trim() === ''}
+                            onClick={() => bukaTautan(tautanWa(nomor, pesan))}
+                            className="tombol-kedua px-4.5 disabled:opacity-50"
+                        >
+                            <IkonWhatsApp className="size-5" />
+                            Aplikasi WhatsApp
+                        </button>
+                        <button
+                            type="button"
+                            disabled={menyiapkan || pesan.trim() === ''}
+                            onClick={() =>
+                                bukaTautan(tautanWaWeb(nomor, pesan))
+                            }
+                            className="tombol-utama px-5 disabled:opacity-50"
+                        >
+                            <IkonWhatsApp className="size-5" />
+                            Buka WhatsApp Web
+                        </button>
+                    </>
+                )}
             </KakiDialog>
         </Dialog>
     );

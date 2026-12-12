@@ -276,6 +276,165 @@ test('dua periode pada umur yang sama tetap punya identitas dan label masing-mas
         );
         assert.match(htmlV6, /Belum diukur/);
         assert.doesNotMatch(htmlV6, /Deteksi Stunting/);
+
+        const propsLms = {
+            ...props,
+            tglLahir: '2025-08-01',
+            umurBalita: 15,
+            standar: sumberLms.baris,
+            aktif: true,
+        };
+        const htmlLilaLangsung = renderToStaticMarkup(
+            createElement(Grafik, {
+                ...propsLms,
+                pengukuran: [
+                    {
+                        anakId: 1,
+                        periodeId: '2026-10',
+                        tanggalUkur: '2026-10-14',
+                        umurBulan: umurBulanPada('2025-08-01', '2026-10-14'),
+                        bbKg: 9.5,
+                        tinggiCm: 76,
+                        lilaCm: 14,
+                        likaCm: 45,
+                        ntob: null,
+                        statusKehadiran: 'hadir',
+                        catatanUkur: null,
+                        penilaian: {
+                            LILA_U: {
+                                z: 0.35,
+                                kategori: null,
+                                tidakWajar: false,
+                            },
+                            LIKA_U: {
+                                z: -0.25,
+                                kategori: 'Normal',
+                                tidakWajar: false,
+                            },
+                        },
+                    },
+                ],
+            }),
+        );
+        assert.match(
+            htmlLilaLangsung,
+            /LILA\/U<\/span><span[^>]*>\+0,35<\/span>.*?Lingkar Lengan.*?<span>Normal<\/span>/,
+        );
+        assert.match(
+            htmlLilaLangsung,
+            /LIKA\/U<\/span><span[^>]*>−0,25<\/span>.*?Lingkar Kepala.*?<span>Normal<\/span>/,
+        );
+        assert.doesNotMatch(htmlLilaLangsung, /Belum ada kategori/);
+
+        const htmlLingkarTerusan = renderToStaticMarkup(
+            createElement(Grafik, {
+                ...propsLms,
+                pengukuran: [
+                    {
+                        anakId: 1,
+                        periodeId: '2026-10',
+                        tanggalUkur: '2026-10-14',
+                        umurBulan: umurBulanPada('2025-08-01', '2026-10-14'),
+                        bbKg: 9.5,
+                        tinggiCm: 76,
+                        lilaCm: 14,
+                        likaCm: 45,
+                        ntob: null,
+                        statusKehadiran: 'hadir',
+                        catatanUkur: null,
+                        penilaian: {
+                            LILA_U: {
+                                z: 0.35,
+                                kategori: null,
+                                tidakWajar: false,
+                            },
+                            LIKA_U: {
+                                z: -0.25,
+                                kategori: 'Normal',
+                                tidakWajar: false,
+                            },
+                        },
+                    },
+                    {
+                        anakId: 1,
+                        periodeId: '2026-11',
+                        tanggalUkur: '2026-11-14',
+                        umurBulan: umurBulanPada('2025-08-01', '2026-11-14'),
+                        bbKg: 9.7,
+                        tinggiCm: 77,
+                        lilaCm: null,
+                        likaCm: null,
+                        ntob: null,
+                        statusKehadiran: 'hadir',
+                        catatanUkur: null,
+                        penilaian: {},
+                    },
+                ],
+            }),
+        );
+        assert.match(
+            htmlLingkarTerusan,
+            /title="Nilai terusan dari pengukuran 14 Okt 2026"[^>]*>.*?LILA\/U.*?Lingkar Lengan.*?<span>Normal<\/span>/,
+        );
+        assert.match(
+            htmlLingkarTerusan,
+            /title="Nilai terusan dari pengukuran 14 Okt 2026"[^>]*>.*?LIKA\/U.*?Lingkar Kepala.*?<span>Normal<\/span>/,
+        );
+
+        const htmlLingkarLama = renderToStaticMarkup(
+            createElement(Grafik, {
+                ...propsLms,
+                pengukuran: [
+                    {
+                        anakId: 1,
+                        periodeId: '2026-11',
+                        tanggalUkur: '2026-11-14',
+                        umurBulan: umurBulanPada('2025-08-01', '2026-11-14'),
+                        bbKg: 9.7,
+                        tinggiCm: 77,
+                        lilaCm: null,
+                        likaCm: null,
+                        ntob: null,
+                        statusKehadiran: 'hadir',
+                        catatanUkur: null,
+                        penilaian: {},
+                    },
+                    {
+                        anakId: 1,
+                        periodeId: '2026-08',
+                        tanggalUkur: '2026-08-14',
+                        umurBulan: umurBulanPada('2025-08-01', '2026-08-14'),
+                        bbKg: 9.1,
+                        tinggiCm: 74,
+                        lilaCm: 14,
+                        likaCm: 44,
+                        ntob: null,
+                        statusKehadiran: 'hadir',
+                        catatanUkur: null,
+                        penilaian: {
+                            LILA_U: {
+                                z: 0.42,
+                                kategori: null,
+                                tidakWajar: false,
+                            },
+                            LIKA_U: {
+                                z: -0.61,
+                                kategori: 'Normal',
+                                tidakWajar: false,
+                            },
+                        },
+                    },
+                ],
+            }),
+        );
+        assert.match(
+            htmlLingkarLama,
+            /title="Terakhir diukur 14 Agu 2026; ukur ulang pada penimbangan berikutnya"[^>]*>.*?LILA\/U<\/span><span[^>]*>\+0,42<\/span>.*?Lingkar Lengan.*?<span>Perlu ukur ulang<\/span>/,
+        );
+        assert.match(
+            htmlLingkarLama,
+            /title="Terakhir diukur 14 Agu 2026; ukur ulang pada penimbangan berikutnya"[^>]*>.*?LIKA\/U<\/span><span[^>]*>−0,61<\/span>.*?Lingkar Kepala.*?<span>Perlu ukur ulang<\/span>/,
+        );
     } finally {
         await vite.close();
     }

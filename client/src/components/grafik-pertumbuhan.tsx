@@ -160,6 +160,29 @@ export type Titik = {
     bawaan?: string | null;
 };
 
+type RingkasanLingkar = {
+    z: number | null;
+    kategori: string | null;
+    bawaan: string | null;
+    perluUkurUlang: boolean;
+};
+
+function kategoriLila(z: number | null): string | null {
+    if (z === null || !Number.isFinite(z)) {
+        return null;
+    }
+
+    if (z < -2) {
+        return 'Kurus';
+    }
+
+    if (z > 2) {
+        return 'Gemuk';
+    }
+
+    return 'Normal';
+}
+
 function warnaZ(z: number | null): string {
     if (z === null) {
         return TINTA;
@@ -252,19 +275,33 @@ export function susunTitik(
             return [];
         }
 
+        const posisiUmur = posisiUmurGrafik(
+            tglLahir,
+            p.tanggalUkur,
+            p.umurBulan,
+        );
+        const z =
+            penilaian?.z ??
+            (tabel !== undefined && kelamin !== undefined
+                ? hitungZ(tabel, spek.indeks, kelamin, posisiUmur, nilai, true)
+                : null);
+        const kategori =
+            penilaian?.kategori ??
+            (z === null
+                ? null
+                : spek.indeks === 'LILA_U'
+                  ? kategoriLila(z)
+                  : kategoriDariZ(spek.indeks, z));
+
         return [
             {
                 periodeId: p.periodeId,
                 umur: p.umurBulan,
-                posisiUmur: posisiUmurGrafik(
-                    tglLahir,
-                    p.tanggalUkur,
-                    p.umurBulan,
-                ),
+                posisiUmur,
                 nilai,
                 tanggal: p.tanggalUkur,
-                z: penilaian?.z ?? null,
-                kategori: penilaian?.kategori ?? null,
+                z,
+                kategori,
             },
         ];
     });
@@ -333,11 +370,7 @@ export function susunTitik(
             z === null
                 ? null
                 : spek.indeks === 'LILA_U'
-                  ? z < -2
-                      ? 'Kurus'
-                      : z > 2
-                        ? 'Gemuk'
-                        : 'Normal'
+                  ? kategoriLila(z)
                   : kategoriDariZ(spek.indeks, z);
 
         tambahan.push({
@@ -519,12 +552,79 @@ export default function GrafikPertumbuhan({
 
     // Pengukuran terbaru balita untuk indikator status pada masing-masing tombol indeks
     const pengukuranTerbaru = useMemo(() => {
-        return (
-            pengukuran.find(
-                (p) => p.statusKehadiran === 'hadir' && p.umurBulan !== null,
-            ) ?? null
-        );
+        let terbaru: Pengukuran | null = null;
+
+        for (const p of pengukuran) {
+            if (p.statusKehadiran !== 'hadir' || p.umurBulan === null) {
+                continue;
+            }
+
+            if (
+                terbaru === null ||
+                p.periodeId > terbaru.periodeId ||
+                (p.periodeId === terbaru.periodeId &&
+                    (p.tanggalUkur ?? '') > (terbaru.tanggalUkur ?? ''))
+            ) {
+                terbaru = p;
+            }
+        }
+
+        return terbaru;
     }, [pengukuran]);
+
+    const ringkasanLingkar = useMemo(() => {
+        const hasil: Partial<Record<'LILA_U' | 'LIKA_U', RingkasanLingkar>> =
+            {};
+
+        for (const idLingkar of ['LILA_U', 'LIKA_U'] as const) {
+            const spekLingkar = SPEK.find((s) => s.indeks === idLingkar);
+
+            if (spekLingkar === undefined) {
+                continue;
+            }
+
+            const titikLingkar = susunTitik(
+                pengukuran,
+                spekLingkar,
+                tglLahir,
+                tabel,
+                kelamin,
+            );
+
+            if (titikLingkar.length === 0) {
+                continue;
+            }
+
+            const padaTerbaru =
+                pengukuranTerbaru === null
+                    ? undefined
+                    : titikLingkar
+                          .filter(
+                              (t) =>
+                                  t.periodeId === pengukuranTerbaru.periodeId,
+                          )
+                          .at(-1);
+
+            if (padaTerbaru !== undefined) {
+                hasil[idLingkar] = {
+                    z: padaTerbaru.z,
+                    kategori: padaTerbaru.kategori,
+                    bawaan: padaTerbaru.bawaan ?? null,
+                    perluUkurUlang: false,
+                };
+            } else {
+                const terakhir = titikLingkar[titikLingkar.length - 1];
+                hasil[idLingkar] = {
+                    z: terakhir.z,
+                    kategori: null,
+                    bawaan: terakhir.tanggal,
+                    perluUkurUlang: true,
+                };
+            }
+        }
+
+        return hasil;
+    }, [pengukuran, tglLahir, tabel, kelamin, pengukuranTerbaru]);
 
     const spek = SPEK.find((s) => s.indeks === jenis) ?? SPEK[0];
     const berdiri = umurBalita !== null && umurBalita >= 24;
@@ -837,22 +937,45 @@ export default function GrafikPertumbuhan({
                                 : s.indeks === 'LILA_U'
                                   ? 'Lingkar Lengan'
                                   : namaTampil(s);
-                        const hasil = pengukuranTerbaru?.penilaian[id];
+                        const adalahLingkar =
+                            id === 'LILA_U' || id === 'LIKA_U';
+                        const lingkar = adalahLingkar
+                            ? ringkasanLingkar[id]
+                            : undefined;
+                        const hasil = !adalahLingkar
+                            ? pengukuranTerbaru?.penilaian[id]
+                            : undefined;
                         const hasilLayak =
                             hasil !== undefined && !hasil.tidakWajar
                                 ? hasil
                                 : undefined;
-                        const labelHasil = hasilLayak?.kategori
-                            ? labelKategoriGizi(hasilLayak.kategori)
+                        const zTampil = adalahLingkar
+                            ? (lingkar?.z ?? null)
+                            : (hasilLayak?.z ?? null);
+                        const kategoriTampil = adalahLingkar
+                            ? (lingkar?.kategori ?? null)
+                            : (hasilLayak?.kategori ?? null);
+                        const perluUkurUlang =
+                            adalahLingkar && (lingkar?.perluUkurUlang ?? false);
+                        const keteranganTombol =
+                            lingkar?.bawaan && !perluUkurUlang
+                                ? `Nilai terusan dari pengukuran ${tanggalRingkas(lingkar.bawaan)}`
+                                : perluUkurUlang && lingkar?.bawaan
+                                  ? `Terakhir diukur ${tanggalRingkas(lingkar.bawaan)}; ukur ulang pada penimbangan berikutnya`
+                                  : undefined;
+                        const labelHasil = kategoriTampil
+                            ? labelKategoriGizi(kategoriTampil)
                             : null;
-                        const nada = nadaKategori(hasilLayak?.kategori ?? null);
+                        const nada = nadaKategori(kategoriTampil);
                         const Ikon = IKON[nada];
+                        const IkonPeringatan = IKON.oranye;
 
                         return (
                             <button
                                 key={id}
                                 type="button"
                                 aria-pressed={aktif}
+                                title={keteranganTombol}
                                 onClick={() => pilihJenis(id)}
                                 className={`detail-pilihan flex min-h-16 flex-col justify-between rounded-xl border p-3 text-left ${
                                     aktif
@@ -865,7 +988,7 @@ export default function GrafikPertumbuhan({
                                         <span className="text-xs font-extrabold">
                                             {kode}
                                         </span>
-                                        {hasilLayak && (
+                                        {zTampil !== null && (
                                             <span
                                                 className={`text-[11px] font-bold tabular-nums ${
                                                     aktif
@@ -873,7 +996,7 @@ export default function GrafikPertumbuhan({
                                                         : 'text-muted-foreground'
                                                 }`}
                                             >
-                                                {zScore(hasilLayak.z)}
+                                                {zScore(zTampil)}
                                             </span>
                                         )}
                                     </div>
@@ -896,6 +1019,20 @@ export default function GrafikPertumbuhan({
                                             />
                                             <span>{labelHasil}</span>
                                         </span>
+                                    ) : perluUkurUlang ? (
+                                        <span
+                                            className={`inline-flex max-w-full items-center gap-1.5 text-[11px] font-bold ${
+                                                aktif
+                                                    ? 'rounded-md bg-card px-2 py-0.5 text-tone-amber'
+                                                    : 'text-tone-amber'
+                                            }`}
+                                        >
+                                            <IkonPeringatan
+                                                className="size-3.5 shrink-0"
+                                                aria-hidden="true"
+                                            />
+                                            <span>Perlu ukur ulang</span>
+                                        </span>
                                     ) : (
                                         <span
                                             className={`text-[11px] font-semibold ${
@@ -904,7 +1041,7 @@ export default function GrafikPertumbuhan({
                                                     : 'text-muted-foreground'
                                             }`}
                                         >
-                                            {hasilLayak
+                                            {zTampil !== null
                                                 ? 'Belum ada kategori'
                                                 : 'Belum diukur'}
                                         </span>
