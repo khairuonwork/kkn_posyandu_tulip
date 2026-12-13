@@ -35,6 +35,21 @@ export function InfoBaris({ baris }: { baris: BarisAnak }) {
                     {wa.teks}
                 </span>
             </span>
+            {baris.umurBulan !== null &&
+                baris.umurBulan >= 60 &&
+                baris.ikutLaporan != null && (
+                    <span
+                        className={`inline-flex w-fit items-center rounded-md px-1.5 py-0.5 text-xs font-bold ${
+                            baris.ikutLaporan
+                                ? 'bg-tone-green-bg text-tone-green'
+                                : 'bg-tone-amber-bg text-tone-amber'
+                        }`}
+                    >
+                        {baris.ikutLaporan
+                            ? '5+ thn: Masuk laporan'
+                            : '5+ thn: Di luar laporan'}
+                    </span>
+                )}
         </span>
     );
 }

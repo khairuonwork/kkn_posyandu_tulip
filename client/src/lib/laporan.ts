@@ -18,6 +18,7 @@ export type BarisLaporanLive = {
     likaCm: number | null;
     ntobRaw: string | null;
     statusKehadiran: string;
+    ikutLaporan?: boolean;
     penilaian: Record<
         string,
         Record<

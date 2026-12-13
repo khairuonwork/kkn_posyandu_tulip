@@ -6,6 +6,8 @@ export type BarisAnak = {
     anakId: number;
     /** null berarti status belum dapat dimuat. */
     waTerkirim?: boolean | null;
+    /** null berarti status belum tersedia. */
+    ikutLaporan?: boolean | null;
     aktifPeriode?: boolean;
     nama: string | null;
     nik: string | null;

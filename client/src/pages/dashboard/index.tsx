@@ -20,6 +20,7 @@ import Halaman from '@/components/halaman';
 import StateHalaman from '@/components/state-halaman';
 import { IKON, KELAS, nadaKategori } from '@/components/status-gizi-badge';
 import { pecahan, persenSaja, tanggalTanpaTahun } from '@/lib/format';
+import { Link } from '@/lib/nav';
 import type { Periode } from '@/types/posyandu';
 import {
     WARNA_TREN,
@@ -85,6 +86,8 @@ type Props = {
     sasaranHistoris?: boolean;
     diLuarHitungan?: AnakDiLuarHitungan[];
     perluDicek?: HasilPerluDicek[];
+    bolehUbahIkutLaporan?: boolean;
+    onUbahIkutLaporan?: (anakId: number, ikut: boolean) => Promise<void>;
 };
 
 export default function Dashboard({
@@ -111,10 +114,14 @@ export default function Dashboard({
     sasaranHistoris = false,
     diLuarHitungan = [],
     perluDicek = [],
+    bolehUbahIkutLaporan = false,
+    onUbahIkutLaporan,
 }: Props) {
     const [formHariH, setFormHariH] = useState(false);
     const tombolHariH = useRef<HTMLButtonElement>(null);
     const [pesanHariH, setPesanHariH] = useState(false);
+    const [menyimpanIkutId, setMenyimpanIkutId] = useState<number | null>(null);
+    const [galatIkut, setGalatIkut] = useState('');
     const [tabAktif, setTabAktif] = useState<'ringkasan' | 'statistik'>(
         'ringkasan',
     );
@@ -333,14 +340,70 @@ export default function Dashboard({
                         sasaran, berat terisi, umur di bawah 5 tahun. Lihat
                         daftar
                     </summary>
-                    <ul className="mt-2 list-disc pl-5">
+                    <ul className="mt-2 list-disc space-y-1.5 pl-5">
                         {diLuarHitungan.map((a) => (
                             <li key={a.anakId}>
-                                {a.nama ?? `Balita #${a.anakId}`}
-                                {a.rt ? ` (RT ${a.rt})` : ''}: {a.alasan}
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <span>
+                                        <Link
+                                            href={`/balita/${a.anakId}`}
+                                            className="font-semibold underline underline-offset-4 hover:text-foreground"
+                                        >
+                                            {a.nama ?? `Balita #${a.anakId}`}
+                                        </Link>
+                                        {a.rt ? ` (RT ${a.rt})` : ''}:{' '}
+                                        {a.alasan}
+                                    </span>
+                                    {a.alasan === 'Umur 5 tahun ke atas' &&
+                                        bolehUbahIkutLaporan &&
+                                        onUbahIkutLaporan && (
+                                            <button
+                                                type="button"
+                                                disabled={
+                                                    menyimpanIkutId !== null
+                                                }
+                                                onClick={async () => {
+                                                    setMenyimpanIkutId(
+                                                        a.anakId,
+                                                    );
+                                                    setGalatIkut('');
+
+                                                    try {
+                                                        await onUbahIkutLaporan(
+                                                            a.anakId,
+                                                            true,
+                                                        );
+                                                    } catch (err) {
+                                                        setGalatIkut(
+                                                            err instanceof Error
+                                                                ? err.message
+                                                                : 'Gagal memasukkan balita ke laporan.',
+                                                        );
+                                                    } finally {
+                                                        setMenyimpanIkutId(
+                                                            null,
+                                                        );
+                                                    }
+                                                }}
+                                                className="inline-flex min-h-[44px] cursor-pointer items-center rounded-md border border-border-strong bg-card px-3 py-1 text-xs font-bold text-foreground transition-colors hover:bg-surface-subtle disabled:cursor-wait disabled:opacity-60"
+                                            >
+                                                {menyimpanIkutId === a.anakId
+                                                    ? 'Menyimpan…'
+                                                    : 'Masukkan ke laporan'}
+                                            </button>
+                                        )}
+                                </div>
                             </li>
                         ))}
                     </ul>
+                    {galatIkut && (
+                        <p
+                            role="alert"
+                            className="mt-2 text-xs font-semibold text-tone-red"
+                        >
+                            {galatIkut}
+                        </p>
+                    )}
                 </details>
             )}
             {!memuat && perluDicek.length > 0 && (

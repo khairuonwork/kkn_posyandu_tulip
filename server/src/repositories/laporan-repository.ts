@@ -21,6 +21,8 @@ export type BarisLaporan = {
     jenisUkur: "PB" | "TB" | null;
     /** Status baris sasaran bulan itu; null bila anak tidak ada di daftar sasaran. */
     statusSasaran?: string | null;
+    /** Anak umur >= 60 bulan yang diikutsertakan ke laporan untuk periode ini. */
+    ikutLaporan?: boolean;
     penilaian: Record<string, Record<string, Record<string, unknown>>>;
 };
 
@@ -44,6 +46,7 @@ export async function dataLaporan(
                 p.lila_cm::float8 AS "lilaCm", p.lika_cm::float8 AS "likaCm",
                 p.ntob_raw AS "ntobRaw", p.status_kehadiran AS "statusKehadiran",
                 p.jenis_ukur AS "jenisUkur", sas.status AS "statusSasaran",
+                EXISTS (SELECT 1 FROM ikut_laporan_periode ilp WHERE ilp.anak_id = p.anak_id AND ilp.periode_id = p.periode_id) AS "ikutLaporan",
                 coalesce((
                     SELECT jsonb_object_agg(s.standar_versi, s.nilai)
                     FROM (

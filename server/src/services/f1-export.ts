@@ -112,8 +112,9 @@ async function utama(w:ExcelJS.Workbook,name:string,g:KelompokF1,periode:string,
         const r=r0+sex,jk=sex?'P':'L';
         for(let i=0;i<10;i++) {
             const c=col(7+i),[min,max]=groups[Math.floor(i/2)],eco=i%2?'NG':'G',ec=i%2?'F':'G';
-            const eligible=g.anak.filter(a=>a.jk===jk&&a.umur!==null&&a.umur>=min&&a.umur<=max);
-            const base=`${ref('D')},"${jk}",${ref('C')},">=${min}",${ref('C')},"<=${max}"`;
+            const terakhir=max===59;
+            const eligible=g.anak.filter(a=>a.jk===jk&&a.umur!==null&&a.umur>=min&&(terakhir||a.umur<=max));
+            const base=terakhir?`${ref('D')},"${jk}",${ref('C')},">=${min}"`:`${ref('D')},"${jk}",${ref('C')},">=${min}",${ref('C')},"<=${max}"`;
             const classified=eligible.filter(a=>a.gng===eco);
             let suffix='',predicate=(a:AnakF1)=>true,unknown=(a:AnakF1)=>a.gng===null;
             if([19,21,23,25].includes(r0)) {
@@ -125,7 +126,7 @@ async function utama(w:ExcelJS.Workbook,name:string,g:KelompokF1,periode:string,
             if(r0===33){suffix=`,${ref('K')},1`;predicate=a=>a.duaT===true;unknown=a=>a.gng===null||(a.diukur&&a.duaT===null);}
             if([35,37].includes(r0)){
                 const kat=r0===35?'Berat badan sangat kurang':'Berat badan kurang';
-                suffix=`,${ref('L')},"${kat}"`;predicate=a=>a.kategori===kat;unknown=a=>a.gng===null||(a.diukur&&a.kategori===null);
+                suffix=`,${ref('L')},"${kat}"`;predicate=a=>a.kategori===kat;unknown=a=>a.gng===null||(a.diukur&&(a.umur??0)<=59&&a.kategori===null);
             }
             const missing=eligible.some(unknown);
             const count=classified.filter(predicate).length;
@@ -140,7 +141,7 @@ async function utama(w:ExcelJS.Workbook,name:string,g:KelompokF1,periode:string,
             let guard=`COUNTIFS(${base},${ref('F')},"",${ref('G')},"")+COUNTIFS(${base},${ref('F')},"NG",${ref('G')},"G")`;
             if([19,21,23,25].includes(r0))guard+=`+COUNTIFS(${base},${ref('I')},1,${ref('E')},"")`;
             if(r0===33)guard+=`+COUNTIFS(${base},${ref('I')},1,${ref('K')},"")`;
-            if([35,37].includes(r0))guard+=`+COUNTIFS(${base},${ref('I')},1,${ref('L')},"")`;
+            if([35,37].includes(r0))guard+=`+COUNTIFS(${base},${ref('C')},"<=59",${ref('I')},1,${ref('L')},"")`;
             form(s,c+r,`IF(${guard}>0,"?",COUNTIFS(${base},${ref(ec)},"${eco}"${suffix}))`,missing?'?':count);
         }
         for(const [c,cs] of [['Q',['G','I','K','M','O']],['R',['H','J','L','N','P']]] as const){
@@ -173,6 +174,7 @@ async function utama(w:ExcelJS.Workbook,name:string,g:KelompokF1,periode:string,
     }
     // Keep the official printed form at A1:S64. Summary and explanations sit
     // to the right of it (column U), so they never show on the printed page.
+    const jumlahUsiaLanjut=g.anak.filter(a=>a.umur!==null&&a.umur>=60).length;
     const notes=[
         'SASARAN '+namaPeriode(periode).replace(/ \d{4}$/,'')+' = '+g.anak.length,
         'BARU = '+g.anak.filter(a=>a.ntob==='B').length,
@@ -184,6 +186,7 @@ async function utama(w:ExcelJS.Workbook,name:string,g:KelompokF1,periode:string,
         'Kolom O tetap dihitung pada F1 utama. TOTAL ringkasan kanan mencakup semua yang ditimbang, termasuk O.',
         'K memakai KMS elektronik sasaran terdaftar. Penanda tidak hadir saat sesi tetap tersimpan pada detail.',
         'Status BB/U memakai WHO 2006 (ADR-0002), sama dengan Beranda dan Data Balita.',
+        ...(jumlahUsiaLanjut>0?[`Termasuk ${jumlahUsiaLanjut} anak umur >= 60 bln pada kolom 36-59 (BB/U WHO tidak dihitung di atas 60 bln).`]:[]),
     ];
     notes.forEach((n,i)=>{if(n){text(s,'U'+(3+i),n);s.getCell('U'+(3+i)).font={name:'Arial',size:8,italic:i>2};}});
     return s;

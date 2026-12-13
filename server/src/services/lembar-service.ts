@@ -1,7 +1,7 @@
 /**
  * Lembar Hasil: tautan hasil penimbangan yang dibuka orang tua tanpa masuk.
  *
- * Yang keluar dari sini sengaja minimal: nama depan, jenis kelamin, dan
+ * Yang keluar dari sini sengaja minimal: nama lengkap balita, jenis kelamin, dan
  * riwayat ukur beserta penilaiannya. Tidak ada NIK, alamat, nama orang tua,
  * maupun tanggal lahir — umur sudah dihitung di sini.
  */
@@ -172,9 +172,13 @@ export async function bacaLembar(pool: Pool, token: string) {
           })()
         : null;
 
+    const namaAnak = anak.nama.trim();
+
     return {
         anak: {
-            namaDepan: anak.nama.trim().split(/\s+/)[0] ?? anak.nama,
+            nama: namaAnak,
+            // Dipertahankan untuk kompatibilitas klien lama yang masih membaca `namaDepan`.
+            namaDepan: namaAnak,
             jk: anak.jk,
         },
         periodeId: isi.periodeId,

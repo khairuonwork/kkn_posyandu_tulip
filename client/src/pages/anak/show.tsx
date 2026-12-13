@@ -9,7 +9,7 @@
  * klik namanya.
  */
 
-import { CreditCard, Info, Pencil } from 'lucide-react';
+import { Check, Clock, CreditCard, Info, Pencil } from 'lucide-react';
 import { useState } from 'react';
 import DialogKirimWa from '@/components/dialog-kirim-wa';
 import Halaman from '@/components/halaman';
@@ -45,6 +45,12 @@ export { StatusNaik };
 /** Nomor uji WhatsApp dari client/.env.local; null di lingkungan sebenarnya. */
 const NOMOR_UJI = nomorBaku(import.meta.env.VITE_WA_NOMOR_UJI);
 
+function akhirBulan(periodeId: string): string {
+    const [tahun, bulan] = periodeId.split('-').map(Number);
+
+    return new Date(Date.UTC(tahun, bulan, 0)).toISOString().slice(0, 10);
+}
+
 export default function DetailAnak({
     anak,
     pengukuran,
@@ -59,6 +65,8 @@ export default function DetailAnak({
     sumberLive = false,
     waTerkirim = null,
     onKonfirmasiWa,
+    ikutLaporan = null,
+    onUbahIkutLaporan,
     kembaliKe = { href: '/balita', label: 'Data Balita' },
 }: DetailAnakProps) {
     const [umurDisorot, setUmurDisorot] = useState<number | null>(null);
@@ -69,7 +77,11 @@ export default function DetailAnak({
     const [dialog, setDialog] = useState<'ubah' | 'cetak' | 'wa' | null>(null);
     const [infoKiaWa, setInfoKiaWa] = useState<DiskusiKiaWa | null>(null);
     const [menyimpanWa, setMenyimpanWa] = useState(false);
+    const [tersimpanWa, setTersimpanWa] = useState(false);
     const [galatWa, setGalatWa] = useState('');
+    const [menyimpanIkut, setMenyimpanIkut] = useState(false);
+    const [tersimpanIkut, setTersimpanIkut] = useState(false);
+    const [galatIkut, setGalatIkut] = useState('');
     // Kader hanya melihat di web; perubahan data lewat bidan atau admin.
     const bolehUbah =
         peran !== 'kms' && peran !== 'kader' && onSimpan !== undefined;
@@ -77,6 +89,12 @@ export default function DetailAnak({
     // Kader di web hanya melihat; kader KMS, bidan, dan admin dapat mengirim WhatsApp.
     const bolehWa = peran !== 'kader';
     const terbaru = terbaruUntuk(pengukuran, periode);
+    const bolehKonfirmasiWa =
+        bolehWa &&
+        onKonfirmasiWa !== undefined &&
+        waTerkirim !== null &&
+        terbaru !== null &&
+        !(NOMOR_UJI !== null && sumberLive);
     const nama = namaTampil(anak.nama);
     const inisial = nama
         .split(' ')
@@ -91,6 +109,12 @@ export default function DetailAnak({
     // salah — dan ia juga yang memilih label PB/U atau TB/U serta kalimat cara
     // ukur, sehingga seluruh halaman bisa memakai protokol yang keliru.
     const umur = umurBulanPada(anak.tglLahir, periode.tanggalKegiatan);
+    const tanggalAcuanLaporan =
+        terbaru?.tanggalUkur ??
+        periode.tanggalKegiatan ??
+        akhirBulan(periode.id);
+    const umurLaporan = umurBulanPada(anak.tglLahir, tanggalAcuanLaporan);
+    const usiaLanjut = umurLaporan !== null && umurLaporan >= 60;
 
     const hasilTerakhir = pengukuran.find(
         (p) => p.statusKehadiran === 'hadir' && p.tanggalUkur !== null,
@@ -280,18 +304,38 @@ export default function DetailAnak({
             }
         >
             <div
-                className="mb-5 rounded-lg border border-border-strong px-4 py-3"
+                className="mb-5 rounded-lg border border-border-strong bg-card px-4 py-3"
                 aria-live="polite"
             >
-                <p className="font-semibold">
-                    WhatsApp · {periode.label}:{' '}
-                    {waTerkirim === null
-                        ? 'Status belum tersedia'
-                        : waTerkirim
-                          ? 'Sudah dikirim — dikonfirmasi kader'
-                          : 'Belum dikonfirmasi'}
-                </p>
-                <p className="text-sm text-muted-foreground">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="font-semibold text-foreground">
+                        WhatsApp · {periode.label}
+                    </p>
+                    {waTerkirim === null ? (
+                        <span className="inline-flex items-center rounded-full bg-surface-subtle px-2.5 py-0.5 text-xs font-bold text-muted-foreground">
+                            Status belum tersedia
+                        </span>
+                    ) : waTerkirim ? (
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-tone-green-bg px-2.5 py-0.5 text-xs font-bold text-tone-green">
+                            <Check
+                                className="size-3.5 shrink-0"
+                                strokeWidth={2.8}
+                                aria-hidden="true"
+                            />
+                            Sudah dikirim, dikonfirmasi kader
+                        </span>
+                    ) : (
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-tone-amber-bg px-2.5 py-0.5 text-xs font-bold text-tone-amber">
+                            <Clock
+                                className="size-3.5 shrink-0"
+                                strokeWidth={2.5}
+                                aria-hidden="true"
+                            />
+                            Belum dikonfirmasi
+                        </span>
+                    )}
+                </div>
+                <p className="mt-1 text-sm text-muted-foreground">
                     Status ini dicatat oleh kader setelah mengirim pesan di
                     WhatsApp.
                 </p>
@@ -307,21 +351,20 @@ export default function DetailAnak({
                         dinonaktifkan.
                     </p>
                 )}
-                {bolehWa &&
-                    onKonfirmasiWa &&
-                    waTerkirim !== null &&
-                    terbaru !== null &&
-                    !(NOMOR_UJI !== null && sumberLive) && (
+                {bolehKonfirmasiWa && (
+                    <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
                         <button
                             type="button"
-                            className="tombol-kedua mt-2"
+                            className="tombol-kedua"
                             disabled={menyimpanWa}
                             onClick={async () => {
                                 setMenyimpanWa(true);
+                                setTersimpanWa(false);
                                 setGalatWa('');
 
                                 try {
                                     await onKonfirmasiWa(!waTerkirim);
+                                    setTersimpanWa(true);
                                 } catch {
                                     setGalatWa(
                                         'Status belum tersimpan. Coba lagi.',
@@ -335,9 +378,15 @@ export default function DetailAnak({
                                 ? 'Batalkan konfirmasi'
                                 : 'Tandai sudah dikirim'}
                         </button>
-                    )}
+                        {tersimpanWa && !menyimpanWa && !galatWa && (
+                            <span className="inline-flex items-center rounded-full bg-tone-green-bg px-2.5 py-0.5 text-xs font-bold text-tone-green">
+                                Tersimpan
+                            </span>
+                        )}
+                    </div>
+                )}
                 {galatWa && (
-                    <p role="alert" className="text-sm text-tone-amber">
+                    <p role="alert" className="mt-2 text-sm text-tone-red">
                         {galatWa}
                     </p>
                 )}
@@ -354,6 +403,107 @@ export default function DetailAnak({
                     />
                     {alasanTanpaWa}
                 </p>
+            )}
+
+            {usiaLanjut && (
+                <div className="mb-5 rounded-lg border border-border-strong bg-card px-4 py-3">
+                    <div className="flex items-start justify-between gap-4">
+                        <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <span className="font-semibold text-foreground">
+                                    Keikutsertaan laporan · {periode.label}
+                                </span>
+                                {tersimpanIkut &&
+                                    !menyimpanIkut &&
+                                    !galatIkut && (
+                                        <span
+                                            aria-live="polite"
+                                            className="inline-flex items-center rounded-full bg-tone-green-bg px-2.5 py-0.5 text-xs font-bold text-tone-green"
+                                        >
+                                            Tersimpan
+                                        </span>
+                                    )}
+                            </div>
+                            <p className="mt-1 text-sm text-muted-foreground">
+                                {ikutLaporan === null
+                                    ? 'Status keikutsertaan periode ini belum tersedia. Muat ulang halaman untuk mencoba lagi.'
+                                    : ikutLaporan
+                                      ? 'Status saat ini: masuk laporan. Tetap dihitung di Beranda, Laporan Z-score, dan F1 (kolom 36-59) untuk periode ini, lalu otomatis nonaktif bulan berikutnya.'
+                                      : 'Status saat ini: tidak masuk laporan (bawaan). Anak umur 5 tahun ke atas otomatis dikeluarkan dari laporan setiap awal bulan.'}
+                            </p>
+                            {galatIkut && (
+                                <p
+                                    role="alert"
+                                    className="mt-1.5 text-sm font-medium text-tone-red"
+                                >
+                                    {galatIkut}
+                                </p>
+                            )}
+                        </div>
+                        {bolehUbah &&
+                        onUbahIkutLaporan &&
+                        ikutLaporan !== null ? (
+                            <button
+                                type="button"
+                                role="switch"
+                                aria-checked={ikutLaporan}
+                                aria-label={`Masukkan ${nama} ke laporan ${periode.label}`}
+                                disabled={menyimpanIkut}
+                                onClick={async () => {
+                                    setMenyimpanIkut(true);
+                                    setTersimpanIkut(false);
+                                    setGalatIkut('');
+
+                                    try {
+                                        await onUbahIkutLaporan(!ikutLaporan);
+                                        setTersimpanIkut(true);
+                                    } catch (err) {
+                                        setGalatIkut(
+                                            err instanceof Error
+                                                ? err.message
+                                                : 'Pilihan belum tersimpan. Coba lagi.',
+                                        );
+                                    } finally {
+                                        setMenyimpanIkut(false);
+                                    }
+                                }}
+                                className="inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-lg p-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-wait disabled:opacity-60"
+                            >
+                                <span
+                                    aria-hidden="true"
+                                    className={`relative inline-flex h-[24px] w-[44px] shrink-0 items-center rounded-full border transition-colors duration-150 motion-reduce:transition-none ${
+                                        ikutLaporan
+                                            ? 'border-primary bg-primary'
+                                            : 'border-border-strong bg-surface-alt'
+                                    }`}
+                                >
+                                    <span
+                                        className={`inline-block size-[18px] rounded-full bg-card shadow-xs transition-transform duration-150 motion-reduce:transition-none ${
+                                            ikutLaporan
+                                                ? 'translate-x-[22px]'
+                                                : 'translate-x-[2px]'
+                                        }`}
+                                    />
+                                </span>
+                            </button>
+                        ) : (
+                            !bolehUbah &&
+                            ikutLaporan !== null && (
+                                <span
+                                    className={`inline-flex min-h-[32px] shrink-0 items-center rounded-full px-3 py-1 text-xs font-bold ${
+                                        ikutLaporan
+                                            ? 'bg-tone-green-bg text-tone-green'
+                                            : 'bg-tone-amber-bg text-tone-amber'
+                                    }`}
+                                >
+                                    {ikutLaporan
+                                        ? 'Masuk laporan'
+                                        : 'Di luar laporan'}
+                                </span>
+                            )
+                        )}
+                    </div>
+                </div>
             )}
 
             <div
@@ -530,6 +680,11 @@ export default function DetailAnak({
                     nama={nama}
                     nomor={nomorTujuan}
                     modeUji={NOMOR_UJI !== null}
+                    periodeLabel={periode.label}
+                    waTerkirim={waTerkirim}
+                    bolehKonfirmasi={bolehKonfirmasiWa}
+                    onKonfirmasiWa={onKonfirmasiWa}
+                    onSelesaiKonfirmasi={() => setTersimpanWa(true)}
                     susun={(tautan) =>
                         susunPesan({
                             nama,

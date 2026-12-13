@@ -240,6 +240,114 @@ export function Layar({
         periode: string;
         ids: number[];
     } | null>(null);
+    const [ikutDemo, setIkutDemo] = useState<Record<string, number[]>>({});
+    const [ikutLive, setIkutLive] = useState<{
+        periode: string;
+        ids: number[];
+    } | null>(null);
+    const halamanIkut =
+        rute.nama === 'beranda' ||
+        rute.nama === 'balita' ||
+        rute.nama === 'detail';
+    useEffect(() => {
+        if (
+            !modeDataLive ||
+            !halamanIkut ||
+            !/^\d{4}-(0[1-9]|1[0-2])$/.test(periodeId)
+        ) {
+            return;
+        }
+
+        const controller = new AbortController();
+        fetch(`/api/v1/ikut-laporan?periode=${encodeURIComponent(periodeId)}`, {
+            credentials: 'same-origin',
+            cache: 'no-store',
+            signal: controller.signal,
+        })
+            .then(async (res) => {
+                if (res.status === 401) {
+                    onSesiBerakhir();
+
+                    throw new Error('Sesi berakhir');
+                }
+
+                if (!res.ok) {
+                    throw new Error('Status tidak tersedia');
+                }
+
+                return res.json() as Promise<{ anakIds: number[] }>;
+            })
+            .then(({ anakIds }) =>
+                setIkutLive({ periode: periodeId, ids: anakIds }),
+            )
+            .catch(() => {
+                if (!controller.signal.aborted) {
+                    setIkutLive(null);
+                }
+            });
+
+        return () => controller.abort();
+    }, [modeDataLive, halamanIkut, periodeId, rute.nama, onSesiBerakhir]);
+    const ikutIds = modeDataLive
+        ? ikutLive?.periode === periodeId
+            ? ikutLive.ids
+            : null
+        : (ikutDemo[periodeId] ?? []);
+    const ubahIkutLaporan = async (anakId: number, ikut: boolean) => {
+        if (modeDataLive) {
+            const res = await fetch(`/api/v1/anak/${anakId}/ikut-laporan`, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ periode: periodeId, ikut }),
+            });
+
+            if (res.status === 401) {
+                onSesiBerakhir();
+
+                throw new Error('Sesi telah berakhir.');
+            }
+
+            if (!res.ok) {
+                const err = (await res.json().catch(() => null)) as {
+                    galat?: string;
+                } | null;
+
+                throw new Error(
+                    err?.galat ?? 'Pilihan belum tersimpan. Coba lagi.',
+                );
+            }
+
+            setIkutLive((prev) =>
+                prev?.periode === periodeId
+                    ? {
+                          ...prev,
+                          ids: ikut
+                              ? [
+                                    ...prev.ids.filter((id) => id !== anakId),
+                                    anakId,
+                                ]
+                              : prev.ids.filter((id) => id !== anakId),
+                      }
+                    : { periode: periodeId, ids: ikut ? [anakId] : [] },
+            );
+            onMuatUlangAnakServer?.();
+            berandaServer?.muatUlang();
+            laporanServer?.muatUlang();
+        } else {
+            setIkutDemo((prev) => ({
+                ...prev,
+                [periodeId]: ikut
+                    ? [
+                          ...(prev[periodeId] ?? []).filter(
+                              (id) => id !== anakId,
+                          ),
+                          anakId,
+                      ]
+                    : (prev[periodeId] ?? []).filter((id) => id !== anakId),
+            }));
+        }
+    };
     const halamanWa = rute.nama === 'balita' || rute.nama === 'detail';
     useEffect(() => {
         if (
@@ -520,6 +628,8 @@ export function Layar({
                 sasaranHistoris={live?.sasaranHistoris ?? false}
                 diLuarHitungan={live?.diLuarHitungan ?? []}
                 perluDicek={live?.perluDicek ?? []}
+                bolehUbahIkutLaporan={peran !== 'kader' && peran !== 'kms'}
+                onUbahIkutLaporan={ubahIkutLaporan}
             />
         );
     }
@@ -541,6 +651,8 @@ export function Layar({
             .map((b) => ({
                 ...b,
                 waTerkirim: waIds === null ? null : waIds.includes(b.anakId),
+                ikutLaporan:
+                    ikutIds === null ? null : ikutIds.includes(b.anakId),
             }));
 
         return (
@@ -641,6 +753,10 @@ export function Layar({
                 sumberLive={modeDataLive}
                 waTerkirim={waIds === null ? null : waIds.includes(anak.id)}
                 onKonfirmasiWa={(terkirim) => konfirmasiWa(anak.id, terkirim)}
+                ikutLaporan={
+                    ikutIds === null ? null : ikutIds.includes(anak.id)
+                }
+                onUbahIkutLaporan={(ikut) => ubahIkutLaporan(anak.id, ikut)}
                 kembaliKe={
                     peran === 'kms' || (peran === 'admin' && rute.dariKms)
                         ? { href: '/kms', label: 'Pemeriksaan KMS' }

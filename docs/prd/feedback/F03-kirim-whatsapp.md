@@ -143,7 +143,7 @@ Keputusan pemilik program yang mengubah bagian di atas. Bagian 2 dan 6 tetap ber
 Cara menyiapkan dan menjalankannya ada di [panduan Kirim ke WhatsApp](../../panduan-kirim-whatsapp.md). Bagian ini hanya mencatat keputusannya.
 
 - **Tautan:** `POST /api/v1/lembar` (wajib masuk) membuat token bertanda tangan HMAC berisi anak, periode, dan masa berlaku **20 hari**; token masuk ke pesan WhatsApp sebagai `https://<alamat portal>/#/hasil/<token>`. Tanpa tabel di basis data. Rahasianya `LEMBAR_RAHASIA` di `server/.env` (contoh di `.env.example`).
-- **Halaman orang tua:** `GET /api/v1/lembar/:token` dibuka tanpa masuk. Isinya dibaca langsung dari basis data saat tautan dibuka, bukan salinan. Jawabannya hanya nama depan, jenis kelamin, dan riwayat ukur; tanpa NIK, alamat, nama orang tua, atau tanggal lahir. Header `no-store`, `no-referrer`, dan `noindex`.
+- **Halaman orang tua:** `GET /api/v1/lembar/:token` dibuka tanpa masuk. Isinya dibaca langsung dari basis data saat tautan dibuka, bukan salinan. Jawabannya hanya nama lengkap balita, jenis kelamin, dan riwayat ukur; tanpa NIK, alamat, nama orang tua, atau tanggal lahir. Header `no-store`, `no-referrer`, dan `noindex`.
 - **Tautan tidak dapat dicabut satu per satu.** Mengganti `LEMBAR_RAHASIA` mencabut semuanya. Jika pencabutan per tautan dibutuhkan, tabel token (hash) dan salinan hasil perlu ditambahkan.
 - **PDF:** tombol "Unduh hasil lengkap (PDF)" membuka jendela cetak peramban dengan dokumen A4 dua halaman; orang tua memilih Simpan sebagai PDF. Bukan berkas yang dibuat server.
 - **Batas jaringan:** selama portal hanya berjalan di jaringan lokal (QA LAN), tautan hanya terbuka dari ponsel yang satu Wi-Fi dengan komputer server. Tautan memakai alamat yang sedang dibuka petugas, jadi petugas harus membuka portal lewat alamat IP komputer, bukan `localhost`.
@@ -158,7 +158,7 @@ Cara menyiapkan dan menjalankannya ada di [panduan Kirim ke WhatsApp](../../pand
 
 ## 10. Nama lengkap dalam pesan, 16 November 2026
 
-Aturan dua kata pada bagian 9 diganti: sapaan, kesimpulan, dan anjuran WhatsApp menggunakan nama lengkap balita. Spasi berlebih dirapikan dan kata yang seluruhnya berhuruf kapital diformat agar mudah dibaca. Nama di data balita, Lembar Hasil, dan tampilan lain tidak berubah. Aturan pesan berlaku untuk aplikasi dan demo.
+Aturan dua kata pada bagian 9 diganti: sapaan, kesimpulan, dan anjuran WhatsApp menggunakan nama lengkap balita. Spasi berlebih dirapikan dan kata yang seluruhnya berhuruf kapital diformat agar mudah dibaca. Nama pada Lembar Hasil dan kartu anjuran juga memakai nama lengkap balita selaras dengan pesan WhatsApp; nama asli di data balita tidak berubah. Aturan berlaku untuk aplikasi dan demo.
 
 ## 11. Konfirmasi pengiriman manual
 

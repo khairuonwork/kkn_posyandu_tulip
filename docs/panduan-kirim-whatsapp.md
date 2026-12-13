@@ -138,6 +138,6 @@ Selama portal hanya berjalan di jaringan lokal, **tautan hanya terbuka dari pons
 
 - **Tautan tidak bisa dicabut satu per satu.** Satu-satunya cara mencabut adalah mengganti `LEMBAR_RAHASIA`, yang mencabut semuanya.
 - **Isi halaman dibaca langsung dari basis data** saat tautan dibuka, bukan salinan saat dikirim. Jika data dikoreksi setelah dikirim, orang tua melihat angka yang sudah dikoreksi.
-- **Tombol PDF membuka jendela cetak peramban.** Orang tua memilih **Simpan sebagai PDF**. Berkas PDF tidak dibuat oleh server. Nama berkasnya otomatis, misalnya `Laporan Pertumbuhan Aditama - Agustus 2025 - Posyandu Tulip.pdf`.
-- **Hanya nama depan** yang dikirim ke halaman publik. Tidak ada NIK, alamat, nama orang tua, maupun tanggal lahir.
+- **Tombol PDF membuka jendela cetak peramban.** Orang tua memilih **Simpan sebagai PDF**. Berkas PDF tidak dibuat oleh server. Nama berkasnya otomatis, misalnya `Laporan Pertumbuhan Aditama Abqary - Agustus 2025 - Posyandu Tulip.pdf`.
+- **Nama lengkap balita** yang dikirim ke halaman publik (tanpa NIK, alamat, nama orang tua, maupun tanggal lahir).
 - Status pengiriman adalah konfirmasi manual kader, bukan bukti dari WhatsApp.

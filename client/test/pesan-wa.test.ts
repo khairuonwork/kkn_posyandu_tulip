@@ -10,6 +10,7 @@ import { tentukanKesimpulan } from '../src/lib/kesimpulan-gizi.ts';
 import {
     kalimatKesimpulan,
     namaDepan,
+    namaLengkap,
     nomorBaku,
     nomorTampil,
     susunPesan,
@@ -279,18 +280,28 @@ describe('susunPesan', () => {
 
     test('anjuran di pesan sama dengan anjuran di layar', () => {
         for (const k of ['sesuai', 'dipantau', 'diperiksa'] as const) {
-            const { anjuran } = kalimatKesimpulan(
-                k,
-                'Nayla Putri Ramadhani',
-                true,
-            );
+            const { anjuran } = kalimatKesimpulan(k, 'Nayla Putri Ramadhani');
 
             assert.ok(susunPesan(bahan({ kesimpulan: k })).includes(anjuran));
         }
 
         assert.match(
             kalimatKesimpulan('diperiksa', 'Nayla Putri').anjuran,
-            /bawa Nayla ke puskesmas/,
+            /bawa Nayla Putri ke puskesmas/,
+        );
+    });
+
+    test('nama berinisial tetap utuh pada namaLengkap dan kalimatKesimpulan', () => {
+        assert.equal(namaLengkap('M. KHALID ALTAIR'), 'M. Khalid Altair');
+        assert.equal(namaLengkap('M. Khalid Altair'), 'M. Khalid Altair');
+        assert.equal(namaLengkap('M Khalid Altair'), 'M Khalid Altair');
+        assert.equal(
+            kalimatKesimpulan('sesuai', 'M. KHALID ALTAIR').judul,
+            'Pertumbuhan M. Khalid Altair baik.',
+        );
+        assert.match(
+            kalimatKesimpulan('diperiksa', 'M. Khalid Altair').anjuran,
+            /Mohon bawa M\. Khalid Altair ke puskesmas/,
         );
     });
 

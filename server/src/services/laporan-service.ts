@@ -2,7 +2,7 @@ import type { Pool } from "pg";
 import type { PenggunaAktif } from "../auth/peran.ts";
 import * as repo from "../repositories/laporan-repository.ts";
 import { muatTabelStandar } from "../repositories/standar-lms-repository.ts";
-import { buatBarisLaporan, type BarisBertanda } from "./laporan-perhitungan.ts";
+import { buatBarisLaporan, umurBulan, type BarisBertanda } from "./laporan-perhitungan.ts";
 import { dataArsip2T, type BarisArsip2T } from '../repositories/riwayat-2t-repository.ts';
 import { gabungRiwayat2T, statusArsip2T, titikArsip } from './laporan-riwayat-2t.ts';
 
@@ -54,10 +54,16 @@ export async function barisLaporan(pool: Pool, pengguna: PenggunaAktif, periode:
     return { semua, arsip };
 }
 
+const masukLaporanBulanIni = (row: Pick<BarisBertanda, "tglLahir" | "tanggalUkur" | "ikutLaporan">) =>
+    umurBulan(row.tglLahir, row.tanggalUkur) <= 59 || Boolean(row.ikutLaporan);
+
 export async function laporan(pool: Pool, pengguna: PenggunaAktif, periode: string) {
     const { semua, arsip } = await barisLaporan(pool, pengguna, periode);
-    const bulanan = semua.filter((row) => row.periodeId === periode && row.statusKehadiran === "hadir");
-    const riwayat = gabungRiwayat2T(semua, arsip, periode);
+    const bulanan = semua.filter(
+        (row) => row.periodeId === periode && row.statusKehadiran === "hadir" && masukLaporanBulanIni(row),
+    );
+    const semuaUntuk2T = semua.filter((row) => row.periodeId !== periode || masukLaporanBulanIni(row));
+    const riwayat = gabungRiwayat2T(semuaUntuk2T, arsip, periode);
     riwayat.rows = riwayat.rows.map(row => ({ ...row, umurLengkap: row.umurLengkap.match(/^\d+Thn\d+Bln/)?.[0] ?? row.umurLengkap }));
     const anakTercatat = new Set(riwayat.rows.map(r => r.anakId));
     const belumDapatDinilai = bulanan.filter(r => !anakTercatat.has(r.anakId) && r.nt === null).length;

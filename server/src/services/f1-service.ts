@@ -16,11 +16,12 @@ export function susunF1(periode: string, dasar: any[], hasil: Awaited<ReturnType
     const ukur = new Map(hasil.bulanan.map(r=>[Number(r.anakId),r]));
     const duaT = new Set(hasil.riwayat2T.filter(r=>r.periodeId===periode).map(r=>Number(r.anakId)));
     for (const r of dasar) {
+        const tanggal=r.tanggalUkur??r.tanggalKegiatan;
+        const umur=tanggal?umurBulan(r.tglLahir,tanggal):null;
+        if (umur!==null&&umur>59&&!r.ikutLaporan) continue;
         const id=Number(r.posyanduId);
         if (!kelompok.has(id)) kelompok.set(id,{id,nama:r.posyandu,rw:r.rw??'',kelurahan:r.kelurahan??'',tanggal:r.tanggalKegiatan,anak:[]});
         const u=ukur.get(Number(r.anakId));
-        const tanggal=r.tanggalUkur??r.tanggalKegiatan;
-        const umur=tanggal?umurBulan(r.tglLahir,tanggal):null;
         const raw=String(r.ntobRaw??'').trim().toUpperCase();
         // B/O harus mempunyai penandaan sumber; riwayat impor yang belum lengkap
         // tidak membuktikan bahwa seorang anak baru pertama kali ditimbang.

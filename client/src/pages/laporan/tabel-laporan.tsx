@@ -203,6 +203,11 @@ export default function TabelLaporan({
                                                 {umurUntukLaporan(
                                                     row.umurLengkap,
                                                 )}
+                                                {row.ikutLaporan && (
+                                                    <span className="ml-1.5 inline-block rounded-md bg-tone-green-bg px-1.5 py-0.5 text-[10px] font-bold text-tone-green">
+                                                        5+ thn
+                                                    </span>
+                                                )}
                                             </td>
                                             <td className="px-4 py-3.5 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
                                                 {tanggalRingkas(
@@ -265,6 +270,11 @@ export default function TabelLaporan({
                                                 {umurUntukLaporan(
                                                     row.umurLengkap,
                                                     true,
+                                                )}
+                                                {row.ikutLaporan && (
+                                                    <span className="ml-1.5 inline-block rounded-md bg-tone-green-bg px-1.5 py-0.5 text-[10px] font-bold text-tone-green">
+                                                        5+ thn
+                                                    </span>
                                                 )}
                                             </td>
                                             <td className="px-4 py-3.5 text-xs font-bold text-foreground tabular-nums">

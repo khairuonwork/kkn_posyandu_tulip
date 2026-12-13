@@ -34,7 +34,7 @@ import type { EdukasiLembarKia, LembarApi } from '@/lib/lembar';
 import { useLembar } from '@/lib/lembar';
 import { Head } from '@/lib/nav';
 import { penilaianLayak, terbaruUntuk } from '@/lib/penilaian-utama';
-import { kalimatKesimpulan, namaDepan } from '@/lib/pesan-wa';
+import { kalimatKesimpulan, namaLengkap } from '@/lib/pesan-wa';
 import type { Kesimpulan } from '@/lib/pesan-wa';
 import { susunTabel } from '@/lib/z-score';
 import type { Indeks, Pengukuran } from '@/types/posyandu';
@@ -157,7 +157,7 @@ function Pesan({ judul, children }: { judul: string; children: ReactNode }) {
 
 /**
  * Nama berkas PDF: peramban memakai judul halaman saat mencetak, jadi judulnya
- * diganti hanya selama dokumen dicetak. Nama depan dan bulan ukur membedakan
+ * diganti hanya selama dokumen dicetak. Nama balita dan bulan ukur membedakan
  * berkas tiap anak dan tiap bulan; tanda yang tidak boleh ada di nama berkas
  * (`/ \ : * ? " < > |`) dibuang.
  */
@@ -190,6 +190,7 @@ function Isi({ data }: { data: LembarApi }) {
         ntob: null,
         catatanUkur: null,
     }));
+    const nama = namaLengkap(data.anak.nama ?? data.anak.namaDepan);
     const terbaru = terbaruUntuk(pengukuran, {
         id: data.periodeId,
         label: data.periodeId,
@@ -199,7 +200,7 @@ function Isi({ data }: { data: LembarApi }) {
     useNamaBerkas(
         terbaru === null
             ? 'Laporan Pertumbuhan'
-            : `Laporan Pertumbuhan ${namaDepan(data.anak.namaDepan)} - ${tanggalPanjang(terbaru.tanggalUkur).replace(/^\d+\s/, '')} - Posyandu Tulip`.replace(
+            : `Laporan Pertumbuhan ${nama} - ${tanggalPanjang(terbaru.tanggalUkur).replace(/^\d+\s/, '')} - Posyandu Tulip`.replace(
                   /[\\/:*?"<>|]/g,
                   '',
               ),
@@ -214,7 +215,6 @@ function Isi({ data }: { data: LembarApi }) {
         );
     }
 
-    const nama = namaDepan(data.anak.namaDepan);
     const umur = terbaru.umurBulan;
     const dinilai = (['BB_TB', 'BB_U', 'TB_U'] as const).some(
         (i) => penilaianLayak(terbaru.penilaian[i]) !== undefined,
@@ -673,7 +673,7 @@ function Dokumen({
         return () => window.clearTimeout(timer);
     }, [menutup, onTutup]);
     const tutup = () => setMenutup(true);
-    const nama = data.anak.namaDepan;
+    const nama = namaLengkap(data.anak.nama ?? data.anak.namaDepan);
     const umur = terbaru.umurBulan;
     const berbaring = umur !== null && umur < 24;
     const kalimat = kalimatKesimpulan(kesimpulan, nama);

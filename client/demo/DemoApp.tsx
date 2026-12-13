@@ -102,9 +102,10 @@ export default function DemoApp() {
                     data.periode.some((p) => p.id === hasil[2])
                         ? {
                               anak: {
+                                  nama: (detail.anak.nama ?? 'Balita').trim(),
                                   namaDepan: (
                                       detail.anak.nama ?? 'Balita'
-                                  ).split(' ')[0],
+                                  ).trim(),
                                   jk: detail.anak.jk,
                               },
                               periodeId: hasil[2],

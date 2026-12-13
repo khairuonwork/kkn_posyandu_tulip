@@ -43,16 +43,48 @@ export async function jumlahSasaran(
 ): Promise<Record<string, number>> {
     const { rows } = await pool.query<{ periodeId: string; jumlah: number }>(
         `SELECT to_char(make_date(pe.tahun, pe.bulan, 1), 'YYYY-MM') AS "periodeId",
-                count(*) FILTER (WHERE $5::text IS NULL OR w.rt=$5)::int AS jumlah
-           FROM sasaran s
-           JOIN periode pe ON pe.id = s.periode_id
-           JOIN anak a ON a.id = s.anak_id AND a.deleted_at IS NULL
-           LEFT JOIN wilayah_rt w ON w.id = a.wilayah_rt_id
+                (
+                    SELECT count(DISTINCT a.id)::int
+                      FROM anak a
+                      LEFT JOIN wilayah_rt w ON w.id = a.wilayah_rt_id
+                      LEFT JOIN sasaran s ON s.periode_id = pe.id AND s.anak_id = a.id
+                      LEFT JOIN ikut_laporan_periode ilp ON ilp.periode_id = pe.id AND ilp.anak_id = a.id
+                      LEFT JOIN LATERAL (
+                          SELECT p.tanggal_ukur
+                            FROM pengukuran p
+                           WHERE p.anak_id = a.id AND p.periode_id = pe.id
+                           ORDER BY p.tanggal_ukur DESC, p.id DESC
+                           LIMIT 1
+                      ) ukur ON true
+                     WHERE a.deleted_at IS NULL
+                       AND ($3::boolean OR w.posyandu_id=ANY($4::bigint[]))
+                       AND ($5::text IS NULL OR w.rt=$5)
+                       -- Sama dengan F1: sasaran batal/pindah tidak dihitung.
+                       AND (s.status IS NULL OR s.status NOT IN ('batal', 'pindah'))
+                       AND (
+                           ilp.anak_id IS NOT NULL
+                           OR (
+                               s.id IS NOT NULL
+                               AND a.tgl_lahir + interval '60 months' > coalesce(
+                                   ukur.tanggal_ukur,
+                                   pe.tanggal_kegiatan,
+                                   (make_date(pe.tahun, pe.bulan, 1) + interval '1 month - 1 day')::date
+                               )
+                           )
+                       )
+                ) AS jumlah
+           FROM periode pe
           WHERE make_date(pe.tahun, pe.bulan, 1) BETWEEN $1::date AND $2::date
-            AND ($3::boolean OR w.posyandu_id=ANY($4::bigint[]))
-            -- Sama dengan F1: sasaran batal/pindah tidak dihitung.
-            AND s.status NOT IN ('batal', 'pindah')
-          GROUP BY pe.id`,
+            AND ($3::boolean OR pe.posyandu_id=ANY($4::bigint[]))
+            AND EXISTS (
+                SELECT 1
+                  FROM sasaran s0
+                  JOIN anak a0 ON a0.id = s0.anak_id AND a0.deleted_at IS NULL
+                  LEFT JOIN wilayah_rt w0 ON w0.id = a0.wilayah_rt_id
+                 WHERE s0.periode_id = pe.id
+                   AND s0.status NOT IN ('batal', 'pindah')
+                   AND ($3::boolean OR w0.posyandu_id=ANY($4::bigint[]))
+            )`,
         [`${awal}-01`, `${akhir}-01`, pengguna.superAdmin ?? false, pengguna.posyanduIds ?? [], rt],
     );
     return Object.fromEntries(rows.map((row) => [row.periodeId, row.jumlah]));

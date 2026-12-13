@@ -74,14 +74,20 @@ function who(p: BarisBertanda, indeks: string): NilaiGizi | undefined {
 
 /**
  * Aturan F1: anak di daftar sasaran (bukan batal/pindah), berat terisi, umur
- * 0–59 bulan. Bulan tanpa daftar sasaran (arsip lama) tidak menuntut daftar.
+ * 0-59 bulan, atau umur >= 60 bulan yang diikutsertakan pada periode tersebut.
+ * Bulan tanpa daftar sasaran (arsip lama) tidak menuntut daftar.
  */
 export function alasanDiLuarHitungan(p: BarisBertanda, adaDaftarSasaran: boolean): string | null {
-    if (adaDaftarSasaran && (!p.statusSasaran || ["batal", "pindah"].includes(p.statusSasaran))) {
+    if (p.statusSasaran && ["batal", "pindah"].includes(p.statusSasaran)) {
         return "Tidak ada di daftar sasaran";
     }
     if (p.bbKg === null) return "Berat badan kosong";
-    if (umurBulan(p.tglLahir, p.tanggalUkur) > 59) return "Umur 5 tahun ke atas";
+    if (umurBulan(p.tglLahir, p.tanggalUkur) > 59) {
+        return p.ikutLaporan ? null : "Umur 5 tahun ke atas";
+    }
+    if (adaDaftarSasaran && !p.statusSasaran) {
+        return "Tidak ada di daftar sasaran";
+    }
     return null;
 }
 
@@ -104,6 +110,8 @@ export async function beranda(pool: Pool, pengguna: PenggunaAktif, periodeId: st
         repo.dataHariH(pool, pengguna, awal, periodeId),
     ]);
     const menurutBulan = (id: string) => semua.filter((p) => p.periodeId === id && (rt === null || p.rt === rt));
+    const menurutMasuk = (id: string) =>
+        menurutBulan(id).filter((p) => umurBulan(p.tglLahir, p.tanggalUkur) <= 59 || Boolean(p.ikutLaporan));
     const hadirBulan = (id: string) => menurutBulan(id).filter((p) => p.statusKehadiran === "hadir");
     const alasan = (p: BarisBertanda) => alasanDiLuarHitungan(p, sasaran[p.periodeId] !== undefined);
     const dihitung = (id: string) => hadirBulan(id).filter((p) => alasan(p) === null);
@@ -148,7 +156,7 @@ export async function beranda(pool: Pool, pengguna: PenggunaAktif, periodeId: st
         ringkasan: {
             // Sasaran unggahan mengikat bila tersedia; arsip lama memakai
             // jumlah anak dengan rekam periode itu, tanpa angka demo.
-            sasaran: sasaran[periodeId] ?? menurutBulan(periodeId).length,
+            sasaran: sasaran[periodeId] ?? menurutMasuk(periodeId).length,
             ditimbang: bulanIni.length,
             naik: statusBerat.filter((kode) => kode === "N").length,
             tidakNaik: statusBerat.filter((kode) => kode === "T").length,
@@ -178,7 +186,7 @@ export async function beranda(pool: Pool, pengguna: PenggunaAktif, periodeId: st
         cakupanEnamBulan: enamBulan.map((id) => ({
             periodeId: id, label: label(id),
             hadirHariH: jumlahHariH(hariH.filter(r => r.periodeId === id),rt),
-            sasaran: sasaran[id] ?? menurutBulan(id).length,
+            sasaran: sasaran[id] ?? menurutMasuk(id).length,
             ditimbang: dihitung(id).length,
         })),
         trenGizi: enamBulan.map((id) => {

@@ -29,7 +29,7 @@ export const namaDepan = (nama: string) => {
         : depan;
 };
 
-const namaLengkap = (nama: string) =>
+export const namaLengkap = (nama: string) =>
     nama.trim().split(/\s+/).map(namaDepan).join(' ');
 
 /**
@@ -42,9 +42,8 @@ const namaLengkap = (nama: string) =>
 export function kalimatKesimpulan(
     kesimpulan: Kesimpulan,
     nama: string,
-    gunakanNamaLengkap = false,
 ): { judul: string; anjuran: string } {
-    const n = gunakanNamaLengkap ? namaLengkap(nama) : namaDepan(nama);
+    const n = namaLengkap(nama);
 
     switch (kesimpulan) {
         case 'sesuai':
@@ -196,7 +195,7 @@ function susunBagianKia(d: DiskusiKiaWa): string[] {
 export function susunPesan(b: Bahan): string {
     const { terbaru: t } = b;
     const nama = namaLengkap(b.nama);
-    const kalimat = kalimatKesimpulan(b.kesimpulan, b.nama, true);
+    const kalimat = kalimatKesimpulan(b.kesimpulan, b.nama);
     const berdiri = b.umurBulan !== null && b.umurBulan >= 24;
     const selisih =
         t.bbKg !== null && b.duaBulanLalu?.bbKg != null

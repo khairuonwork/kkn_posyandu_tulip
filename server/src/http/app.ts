@@ -16,6 +16,7 @@ import { ruteAntrean } from "./antrean-controller.ts";
 import { lupakanCacheBeranda, ruteBeranda } from "./beranda-controller.ts";
 import { lupakanCacheSinkronisasi, ruteAnak } from "./anak-controller.ts";
 import { ruteKonfirmasiWa } from './konfirmasi-wa-controller.ts';
+import { ruteIkutLaporan } from './ikut-laporan-controller.ts';
 import { ruteLembar } from "./lembar-controller.ts";
 import { ruteLaporan } from "./laporan-controller.ts";
 import { ruteSurveiKia } from './survei-kia-controller.ts';
@@ -166,6 +167,7 @@ export function buatApp(
 
     app.use("/api/v1", ruteAnak(pool));
     app.use('/api/v1', ruteKonfirmasiWa(pool));
+    app.use("/api/v1", ruteIkutLaporan(pool));
     app.use("/api/v1", ruteCluster(pool));
     app.use('/api/v1', ruteSurveiKia(pool));
     app.use("/api/v1", ruteAntrean(pool));

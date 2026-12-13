@@ -62,6 +62,11 @@ export default function DaftarAnak({
     const hanyaLihat = peran === 'kader' || peran === 'kms';
     const bolehUbah = !hanyaLihat && sumberData === 'contoh';
     const rtAktif = rtTerkunci ?? rt;
+    const adaUsiaLanjut = anak.some(
+        (b) => b.umurBulan !== null && b.umurBulan >= 60,
+    );
+    const lingkupAktif =
+        lingkup === 'usia-lanjut' && !adaUsiaLanjut ? 'aktif' : lingkup;
     useEffect(() => {
         if (filterAwal.current) {
             filterAwal.current = false;
@@ -83,7 +88,7 @@ export default function DaftarAnak({
             duration: 210,
             easing: 'cubic-bezier(.16, 1, .3, 1)',
         });
-    }, [tabAktif, lingkup, rtAktif, hanyaPerhatian, hanyaRisiko]);
+    }, [tabAktif, lingkupAktif, rtAktif, hanyaPerhatian, hanyaRisiko]);
     const kataCari = tabAktif === 'hari-ini' ? cariHariIni : cariSemua;
     const hariIni = tanggalLokalISO();
     const terlihat =
@@ -99,18 +104,23 @@ export default function DaftarAnak({
         () => (standarLms === undefined ? null : susunTabel(standarLms)),
         [standarLms],
     );
+    const masukAktif = (baris: BarisAnak) =>
+        baris.aktifPeriode ??
+        ((baris.umurBulan !== null && baris.umurBulan < 60) ||
+            baris.ikutLaporan === true);
 
     const hasil = useMemo(() => {
         const kunci = kataCari.trim().toLowerCase();
 
         return anak
             .filter((baris) => {
+                if (lingkupAktif === 'aktif' && !masukAktif(baris)) {
+                    return false;
+                }
+
                 if (
-                    lingkup === 'aktif' &&
-                    !(
-                        baris.aktifPeriode ??
-                        (baris.umurBulan !== null && baris.umurBulan < 60)
-                    )
+                    lingkupAktif === 'usia-lanjut' &&
+                    !(baris.umurBulan !== null && baris.umurBulan >= 60)
                 ) {
                     return false;
                 }
@@ -137,7 +147,15 @@ export default function DaftarAnak({
                     (urut.naik ? 1 : -1) * bandingkan(a, b, urut.kolom) ||
                     (a.nama ?? '').localeCompare(b.nama ?? ''),
             );
-    }, [anak, kataCari, rtAktif, hanyaPerhatian, hanyaRisiko, urut, lingkup]);
+    }, [
+        anak,
+        kataCari,
+        rtAktif,
+        hanyaPerhatian,
+        hanyaRisiko,
+        urut,
+        lingkupAktif,
+    ]);
 
     const anakDalamLingkup =
         rtTerkunci !== null
@@ -148,13 +166,20 @@ export default function DaftarAnak({
     const jumlahHariIni = anakDalamLingkup.filter(
         (baris) =>
             baris.tanggalUkurTerakhir === hariIni &&
-            (lingkup !== 'aktif' ||
-                (baris.aktifPeriode ??
-                    (baris.umurBulan !== null && baris.umurBulan < 60))),
+            (lingkupAktif !== 'aktif' || masukAktif(baris)) &&
+            (lingkupAktif !== 'usia-lanjut' ||
+                (baris.umurBulan !== null && baris.umurBulan >= 60)),
     ).length;
-    const jumlahAktif = anakDalamLingkup.filter(
-        (b) => b.aktifPeriode ?? (b.umurBulan !== null && b.umurBulan < 60),
+    const jumlahAktif = anakDalamLingkup.filter(masukAktif).length;
+    const jumlahUsiaLanjut = anakDalamLingkup.filter(
+        (b) => b.umurBulan !== null && b.umurBulan >= 60,
     ).length;
+    const jumlahLingkupTabSemua =
+        lingkupAktif === 'aktif'
+            ? jumlahAktif
+            : lingkupAktif === 'usia-lanjut'
+              ? jumlahUsiaLanjut
+              : anakDalamLingkup.length;
     const hasilTampil =
         tabAktif === 'hari-ini'
             ? hasil.filter((baris) => baris.tanggalUkurTerakhir === hariIni)
@@ -178,7 +203,7 @@ export default function DaftarAnak({
                         : statusMuat === 'galat'
                           ? 'Data live belum berhasil dimuat.'
                           : rtTerkunci === null
-                            ? `${lingkup === 'aktif' ? jumlahAktif : anak.length} balita ${lingkup === 'aktif' ? 'aktif' : 'dalam arsip'} · ${periode.label} · Database live`
+                            ? `${jumlahLingkupTabSemua} balita ${lingkupAktif === 'aktif' ? 'aktif' : lingkupAktif === 'usia-lanjut' ? 'umur 5 tahun ke atas' : 'dalam arsip'} · ${periode.label} · Database live`
                             : `${terlihat.length} balita di ${labelRt(rtTerkunci)}, wilayah binaan Anda · Database live`
                     : `${
                           rtTerkunci === null
@@ -224,10 +249,15 @@ export default function DaftarAnak({
                 </label>
                 <Pilih
                     id="lingkup-balita"
-                    value={lingkup}
+                    value={lingkupAktif}
                     onChange={setLingkup}
                 >
                     <option value="aktif">Balita Aktif ({jumlahAktif})</option>
+                    {adaUsiaLanjut && (
+                        <option value="usia-lanjut">
+                            Umur 5 tahun ke atas ({jumlahUsiaLanjut})
+                        </option>
+                    )}
                     <option value="arsip">
                         Semua data / Arsip ({anakDalamLingkup.length})
                     </option>
@@ -246,9 +276,9 @@ export default function DaftarAnak({
                         tabAktif={tabAktif}
                         setTabAktif={setTabAktif}
                         jumlahHariIni={jumlahHariIni}
-                        jumlahAktif={jumlahAktif}
-                        anakDalamLingkupCount={anakDalamLingkup.length}
-                        lingkup={lingkup}
+                        jumlahAktif={jumlahLingkupTabSemua}
+                        anakDalamLingkupCount={jumlahLingkupTabSemua}
+                        lingkup={lingkupAktif}
                         kataCari={kataCari}
                         setCariHariIni={setCariHariIni}
                         setCariSemua={setCariSemua}
@@ -360,9 +390,7 @@ export default function DaftarAnak({
                                 dari{' '}
                                 {tabAktif === 'hari-ini'
                                     ? jumlahHariIni
-                                    : lingkup === 'aktif'
-                                      ? jumlahAktif
-                                      : anakDalamLingkup.length}{' '}
+                                    : jumlahLingkupTabSemua}{' '}
                                 balita · {keteranganUrut}
                             </>
                         )}

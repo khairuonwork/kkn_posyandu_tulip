@@ -49,7 +49,7 @@ export type EdukasiLembarKia = {
 };
 
 export type LembarApi = {
-    anak: { namaDepan: string; jk: 'L' | 'P' };
+    anak: { nama?: string; namaDepan: string; jk: 'L' | 'P' };
     periodeId: string;
     /** ISO; sesudah ini server menjawab 410. */
     kedaluwarsa: string;

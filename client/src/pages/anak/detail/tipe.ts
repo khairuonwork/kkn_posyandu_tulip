@@ -70,5 +70,7 @@ export type DetailAnakProps = {
     sumberLive?: boolean;
     waTerkirim?: boolean | null;
     onKonfirmasiWa?: (terkirim: boolean) => Promise<void>;
+    ikutLaporan?: boolean | null;
+    onUbahIkutLaporan?: (ikut: boolean) => Promise<void>;
     kembaliKe?: { href: string; label: string };
 };

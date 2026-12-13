@@ -242,13 +242,21 @@ export async function daftar(
                 catatan_periode.kms AS "catatanKms",
                 CASE WHEN $8::text IS NULL THEN a.status='aktif' ELSE
                     a.tgl_lahir <= periode_pilih.tanggal
-                    AND a.tgl_lahir + interval '60 months' > periode_pilih.tanggal
                     AND (
-                        EXISTS (SELECT 1 FROM sasaran s WHERE s.anak_id=a.id AND s.periode_id=periode_pilih.id AND s.status<>'batal')
-                        OR EXISTS (SELECT 1 FROM pengukuran baru WHERE baru.anak_id=a.id AND baru.periode_id=periode_pilih.id AND upper(trim(baru.ntob_raw)) IN ('B','BARU'))
-                        OR (to_char(a.created_at AT TIME ZONE 'Asia/Jakarta','YYYY-MM')=$8 AND a.status='aktif'
-                            AND NOT EXISTS (SELECT 1 FROM pengukuran lama JOIN periode pl ON pl.id=lama.periode_id WHERE lama.anak_id=a.id AND make_date(pl.tahun,pl.bulan,1)<($8 || '-01')::date)
-                            AND NOT EXISTS (SELECT 1 FROM sasaran lama JOIN periode pl ON pl.id=lama.periode_id WHERE lama.anak_id=a.id AND make_date(pl.tahun,pl.bulan,1)<($8 || '-01')::date))
+                        (
+                            EXISTS (SELECT 1 FROM ikut_laporan_periode ilp WHERE ilp.anak_id=a.id AND ilp.periode_id=periode_pilih.id)
+                            AND NOT EXISTS (SELECT 1 FROM sasaran sb WHERE sb.anak_id=a.id AND sb.periode_id=periode_pilih.id AND sb.status IN ('batal','pindah'))
+                        )
+                        OR (
+                            a.tgl_lahir + interval '60 months' > periode_pilih.tanggal
+                            AND (
+                                EXISTS (SELECT 1 FROM sasaran s WHERE s.anak_id=a.id AND s.periode_id=periode_pilih.id AND s.status<>'batal')
+                                OR EXISTS (SELECT 1 FROM pengukuran baru WHERE baru.anak_id=a.id AND baru.periode_id=periode_pilih.id AND upper(trim(baru.ntob_raw)) IN ('B','BARU'))
+                                OR (to_char(a.created_at AT TIME ZONE 'Asia/Jakarta','YYYY-MM')=$8 AND a.status='aktif'
+                                    AND NOT EXISTS (SELECT 1 FROM pengukuran lama JOIN periode pl ON pl.id=lama.periode_id WHERE lama.anak_id=a.id AND make_date(pl.tahun,pl.bulan,1)<($8 || '-01')::date)
+                                    AND NOT EXISTS (SELECT 1 FROM sasaran lama JOIN periode pl ON pl.id=lama.periode_id WHERE lama.anak_id=a.id AND make_date(pl.tahun,pl.bulan,1)<($8 || '-01')::date))
+                            )
+                        )
                     )
                     AND NOT EXISTS (
                         SELECT 1 FROM sasaran pindah JOIN periode pp ON pp.id=pindah.periode_id

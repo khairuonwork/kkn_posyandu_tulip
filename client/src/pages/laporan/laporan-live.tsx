@@ -112,6 +112,11 @@ export default function LaporanDataLive({
         ).length;
     }, [data?.riwayat2T, data?.bulanan]);
     const totalT = jumlahDuaT + jumlahSatuT;
+    const jumlahUsiaLanjutLaporan = useMemo(
+        () =>
+            (data?.bulanan ?? []).filter((r) => Boolean(r.ikutLaporan)).length,
+        [data?.bulanan],
+    );
 
     const daftarRtTersedia = useMemo(() => {
         if (wilayahRt.length > 0) {
@@ -338,6 +343,27 @@ export default function LaporanDataLive({
                         jumlahDuaT={jumlahDuaT}
                         jumlahSatuT={jumlahSatuT}
                     />
+
+                    {jumlahUsiaLanjutLaporan > 0 && (
+                        <p
+                            role="note"
+                            className="flex items-start gap-2 rounded-xl border border-border bg-surface-subtle px-4 py-3 text-sm text-foreground"
+                        >
+                            <Info
+                                className="mt-0.5 size-4 shrink-0 text-primary"
+                                aria-hidden="true"
+                            />
+                            <span>
+                                Termasuk{' '}
+                                <strong className="font-bold">
+                                    {jumlahUsiaLanjutLaporan} anak umur 5 tahun
+                                    ke atas
+                                </strong>{' '}
+                                yang diaktifkan masuk laporan untuk periode{' '}
+                                {periode.label}.
+                            </span>
+                        </p>
+                    )}
 
                     {/* Kontainer Utama Tabel Laporan */}
                     <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
