@@ -1,8 +1,9 @@
-import type { Pool } from "pg";
+import type { Pool, PoolClient } from "pg";
 
 import type { PenggunaAktif } from "../auth/peran.ts";
 import { dalamTransaksi } from "../db/transaksi.ts";
 import * as sasaranRepo from "../repositories/sasaran-repository.ts";
+import { simpanBerkasSasaran } from "../repositories/berkas-sasaran-repository.ts";
 import { bacaWorkbookSasaran, GalatExcelSasaran } from "./sasaran-excel.ts";
 import { identitasImpor, simpanUkurSasaran } from './impor-ukur-sasaran.ts';
 import { muatTabelStandar } from '../repositories/standar-lms-repository.ts';
@@ -179,11 +180,19 @@ export async function impor(
 
     const adaHasilUkur = sheet.baris.some(b => b.pengukuran?.bbKg != null);
     const tabel = adaHasilUkur ? await muatTabelStandar(pool) : null;
+    const terbitkan = async (db: PoolClient) => {
+        const hasil = await sasaranRepo.gantiSasaran(db, pengguna, namaFile, sheet);
+        await simpanBerkasSasaran(db, {
+            periodeId: hasil.periodeId, namaFile, sheet: sheet.sheet,
+            isi: Buffer.from(isiBase64, "base64"), penggunaId: pengguna.id,
+        });
+        return hasil;
+    };
     return dalamTransaksi(pool, { pengguna: pengguna.id, sumber: 'impor-excel' }, async db => {
-        if (tabel === null) return sasaranRepo.gantiSasaran(db, pengguna, namaFile, sheet);
+        if (tabel === null) return terbitkan(db);
         const posyanduId = await sasaranRepo.posyanduUtama(db, pengguna);
         const sebelum = await identitasImpor(db, posyanduId);
-        const hasil = await sasaranRepo.gantiSasaran(db, pengguna, namaFile, sheet);
+        const hasil = await terbitkan(db);
         const idsLama = new Set(sebelum.map(a => a.id));
         const baru = (await identitasImpor(db, posyanduId)).filter(a => !idsLama.has(a.id));
         const pengukuran = await simpanUkurSasaran(db, sheet, hasil.periodeId, [...sebelum, ...baru], tabel, namaFile);

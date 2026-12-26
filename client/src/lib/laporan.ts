@@ -56,6 +56,14 @@ export type LaporanLive = {
 
 export const INTERVAL_SEGAR_MS = 30_000;
 
+export type FormatUnduh = 'zscore' | 'f1' | 'sasaran';
+
+const BERKAS_UNDUH: Record<FormatUnduh, { rute: string; nama: string }> = {
+    zscore: { rute: 'unduh', nama: 'laporan-posyandu' },
+    f1: { rute: 'f1/unduh', nama: 'laporan-f1' },
+    sasaran: { rute: 'sasaran/unduh', nama: 'data-sasaran' },
+};
+
 export function useLaporanServer(
     periode: string,
     aktif: boolean,
@@ -143,9 +151,9 @@ export function useLaporanServer(
     }, [aktif, periode, onSesiBerakhir, versi]);
 
     const unduh = useCallback(
-        async (format: 'zscore' | 'f1' = 'zscore') => {
+        async (format: FormatUnduh = 'zscore') => {
             const res = await fetch(
-                `/api/v1/laporan/${format === 'f1' ? 'f1/' : ''}unduh?periode=${encodeURIComponent(periode)}`,
+                `/api/v1/laporan/${BERKAS_UNDUH[format].rute}?periode=${encodeURIComponent(periode)}`,
                 {
                     credentials: 'same-origin',
                     cache: 'no-store',
@@ -187,7 +195,7 @@ export function useLaporanServer(
             const url = URL.createObjectURL(await res.blob());
             const link = document.createElement('a');
             link.href = url;
-            link.download = `laporan-${format === 'f1' ? 'f1' : 'posyandu'}-${periode}.xlsx`;
+            link.download = `${BERKAS_UNDUH[format].nama}-${periode}.xlsx`;
             link.click();
             window.setTimeout(() => URL.revokeObjectURL(url), 0);
             // Berkas berisi data saat unduh; layar disamakan dengannya.

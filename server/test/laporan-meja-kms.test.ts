@@ -52,7 +52,7 @@ test("petugas KMS hanya boleh membuka rekap meja, bukan laporan lain", async () 
         (await fetch(`http://127.0.0.1:${port}/api/v1/laporan${jalur}?periode=2026-12`)).status;
     try {
         assert.equal(await status("/meja-kms"), 200);
-        for (const lain of ["", "/tumbuh-kembang", "/unduh", "/f1/unduh"]) {
+        for (const lain of ["", "/tumbuh-kembang", "/unduh", "/f1/unduh", "/sasaran/unduh"]) {
             assert.equal(await status(lain), 403, `KMS membuka /laporan${lain}`);
         }
         for (const [p, harapan] of [["bidan", 200], ["admin", 200], ["kader", 403]] as const) {

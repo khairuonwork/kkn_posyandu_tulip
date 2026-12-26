@@ -24,6 +24,7 @@ export default function Dialog({
     onTutupGalat,
     onCobaLagi,
     animasiDetail = false,
+    polos = false,
     onAksiTutup,
     children,
 }: {
@@ -39,6 +40,8 @@ export default function Dialog({
     onTutupGalat?: () => void;
     onCobaLagi?: () => void;
     animasiDetail?: boolean;
+    /** Kepala putih, untuk dialog peringatan yang tidak menyimpan isian. */
+    polos?: boolean;
     onAksiTutup?: (aksi: string) => void;
     /** Badan dan `KakiDialog`. */
     children: ReactNode;
@@ -197,9 +200,11 @@ export default function Dialog({
             )}
             <div
                 hidden={!!galat}
-                className="shrink-0 border-b border-border bg-accent/70 px-7 py-4"
+                className={`shrink-0 border-b border-border px-7 py-4 ${polos ? 'bg-card' : 'bg-accent/70'}`}
             >
-                <div className="flex items-start justify-between gap-4">
+                <div
+                    className={`flex justify-between gap-4 ${polos && keterangan === undefined ? 'items-center' : 'items-start'}`}
+                >
                     <div className="flex min-w-0 flex-1 items-start gap-3.5">
                         {Ikon !== undefined && (
                             <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -213,7 +218,7 @@ export default function Dialog({
                         <div className="min-w-0 flex-1">
                             <h2
                                 id={idJudul}
-                                className="text-xl leading-tight font-extrabold text-[#0b4f31]"
+                                className={`text-xl leading-tight font-extrabold ${polos ? 'text-foreground' : 'text-[#0b4f31]'}`}
                             >
                                 {konfirmasiTutup ? 'Buang perubahan?' : judul}
                             </h2>

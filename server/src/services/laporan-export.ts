@@ -37,8 +37,13 @@ function labelKategori(index: string, kategori: unknown): string | null {
     return label[kategori] ?? kategori;
 }
 
+/** BB, TB/PB, LILA, LIKA, N/T/B; dipakai Rekap Z Score dan Data Sasaran supaya isinya sama. */
+export function nilaiUkurRekap(row: Pick<BarisRiwayat2T, 'bbKg' | 'tinggiCm' | 'lilaCm' | 'likaCm' | 'perluUkurLingkar' | 'nt' | 'ntobRaw'>): ExcelJS.CellValue[] {
+    return [row.bbKg, row.tinggiCm, row.lilaCm ?? (row.perluUkurLingkar?.includes('lilaCm') ? 'Perlu pengukuran ulang' : null), row.likaCm ?? (row.perluUkurLingkar?.includes('likaCm') ? 'Perlu pengukuran ulang' : null), kodeNtb(row)];
+}
+
 function hasilUkur(row: BarisRiwayat2T): ExcelJS.CellValue[] {
-    const values: ExcelJS.CellValue[] = [row.bbKg, row.tinggiCm, row.lilaCm ?? (row.perluUkurLingkar?.includes('lilaCm') ? 'Perlu pengukuran ulang' : null), row.likaCm ?? (row.perluUkurLingkar?.includes('likaCm') ? 'Perlu pengukuran ulang' : null), kodeNtb(row)];
+    const values = nilaiUkurRekap(row);
     const bulan = row.tanggalUkur === null ? row.umurBulan : umurBulan(row.tglLahir, row.tanggalUkur);
     for (const index of INDEKS_LAPORAN) for (const standard of STANDAR_LAPORAN) {
         const z = nilaiZ(row, standard, index.id);

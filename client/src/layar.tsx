@@ -43,6 +43,7 @@ import type { useBerandaServer } from '@/lib/beranda';
 import { umurBulanPada } from '@/lib/format';
 import type { useLaporanServer } from '@/lib/laporan';
 import { unduhLaporanDemo } from '@/lib/laporan-demo';
+import { ambilPeriodeSasaran, tambahAnakKeSasaran } from '@/lib/sasaran';
 import DaftarAnak from '@/pages/anak/index';
 import type { AnakBaru, BarisAnak, PatchAnak } from '@/pages/anak/index';
 import RiwayatPenimbangan from '@/pages/anak/riwayat';
@@ -293,6 +294,18 @@ export function Layar({
             ? ikutLive.ids
             : null
         : (ikutDemo[periodeId] ?? []);
+    const tambahKeSasaran = async (anakId: number) => {
+        const sasaran = (await ambilPeriodeSasaran()).find(
+            (p) => p.periode === periodeId,
+        );
+
+        if (!sasaran) {
+            throw new Error('Daftar sasaran periode ini belum diunggah.');
+        }
+
+        await tambahAnakKeSasaran(sasaran.id, anakId);
+        berandaServer?.muatUlang();
+    };
     const ubahIkutLaporan = async (anakId: number, ikut: boolean) => {
         if (modeDataLive) {
             const res = await fetch(`/api/v1/anak/${anakId}/ikut-laporan`, {
@@ -630,6 +643,11 @@ export function Layar({
                 perluDicek={live?.perluDicek ?? []}
                 bolehUbahIkutLaporan={peran !== 'kader' && peran !== 'kms'}
                 onUbahIkutLaporan={ubahIkutLaporan}
+                onTambahKeSasaran={
+                    modeDataLive && peran === 'admin'
+                        ? tambahKeSasaran
+                        : undefined
+                }
             />
         );
     }

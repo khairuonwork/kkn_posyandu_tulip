@@ -20,8 +20,8 @@ import Halaman from '@/components/halaman';
 import StateHalaman from '@/components/state-halaman';
 import { IKON, KELAS, nadaKategori } from '@/components/status-gizi-badge';
 import { pecahan, persenSaja, tanggalTanpaTahun } from '@/lib/format';
-import { Link } from '@/lib/nav';
 import type { Periode } from '@/types/posyandu';
+import CatatanBalita from './komponen/catatan-balita';
 import {
     WARNA_TREN,
     bandingBulanLalu,
@@ -88,6 +88,18 @@ type Props = {
     perluDicek?: HasilPerluDicek[];
     bolehUbahIkutLaporan?: boolean;
     onUbahIkutLaporan?: (anakId: number, ikut: boolean) => Promise<void>;
+    /** Hanya diisi untuk admin pada data live. */
+    onTambahKeSasaran?: (anakId: number) => Promise<void>;
+};
+
+// Sama dengan teks alasan dari server (services/beranda-service.ts).
+const TANPA_SASARAN = 'Tidak ada di daftar sasaran';
+const UMUR_LANJUT = 'Umur 5 tahun ke atas';
+const PETUNJUK_LUAR_HITUNGAN: Record<string, string> = {
+    [TANPA_SASARAN]:
+        'Periksa datanya dulu. Balita baru atau pindah masuk perlu ditambahkan ke sasaran.',
+    [UMUR_LANJUT]: 'Masukkan ke laporan bila tetap ingin dihitung.',
+    'Berat badan kosong': 'Lengkapi berat badannya di data balita.',
 };
 
 export default function Dashboard({
@@ -116,12 +128,36 @@ export default function Dashboard({
     perluDicek = [],
     bolehUbahIkutLaporan = false,
     onUbahIkutLaporan,
+    onTambahKeSasaran,
 }: Props) {
     const [formHariH, setFormHariH] = useState(false);
     const tombolHariH = useRef<HTMLButtonElement>(null);
     const [pesanHariH, setPesanHariH] = useState(false);
-    const [menyimpanIkutId, setMenyimpanIkutId] = useState<number | null>(null);
-    const [galatIkut, setGalatIkut] = useState('');
+    const [menyimpanId, setMenyimpanId] = useState<number | null>(null);
+    const [konfirmasiSasaranId, setKonfirmasiSasaranId] = useState<
+        number | null
+    >(null);
+    const [galatCatatan, setGalatCatatan] = useState('');
+    const simpanCatatan = async (
+        anakId: number,
+        simpan: () => Promise<void>,
+    ) => {
+        setMenyimpanId(anakId);
+        setGalatCatatan('');
+
+        try {
+            await simpan();
+        } catch (galat) {
+            setGalatCatatan(
+                galat instanceof Error
+                    ? galat.message
+                    : 'Perubahan belum tersimpan. Coba lagi.',
+            );
+        } finally {
+            setMenyimpanId(null);
+            setKonfirmasiSasaranId(null);
+        }
+    };
     const [tabAktif, setTabAktif] = useState<'ringkasan' | 'statistik'>(
         'ringkasan',
     );
@@ -329,103 +365,118 @@ export default function Dashboard({
                     dapat dianggap cakupan sasaran resmi.
                 </p>
             )}
-            {!memuat && diLuarHitungan.length > 0 && (
-                <details className="mb-6 rounded-lg bg-tone-amber-bg px-4 py-3 text-sm leading-relaxed text-tone-amber">
-                    <summary className="cursor-pointer">
-                        <strong>
-                            {diLuarHitungan.length} balita ditimbang tetapi
-                            tidak ikut dihitung.
-                        </strong>{' '}
-                        Angka di Beranda mengikuti aturan F1: ada di daftar
-                        sasaran, berat terisi, umur di bawah 5 tahun. Lihat
-                        daftar
-                    </summary>
-                    <ul className="mt-2 list-disc space-y-1.5 pl-5">
-                        {diLuarHitungan.map((a) => (
-                            <li key={a.anakId}>
-                                <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <span>
-                                        <Link
-                                            href={`/balita/${a.anakId}`}
-                                            className="font-semibold underline underline-offset-4 hover:text-foreground"
-                                        >
-                                            {a.nama ?? `Balita #${a.anakId}`}
-                                        </Link>
-                                        {a.rt ? ` (RT ${a.rt})` : ''}:{' '}
-                                        {a.alasan}
-                                    </span>
-                                    {a.alasan === 'Umur 5 tahun ke atas' &&
-                                        bolehUbahIkutLaporan &&
-                                        onUbahIkutLaporan && (
-                                            <button
-                                                type="button"
-                                                disabled={
-                                                    menyimpanIkutId !== null
-                                                }
-                                                onClick={async () => {
-                                                    setMenyimpanIkutId(
-                                                        a.anakId,
-                                                    );
-                                                    setGalatIkut('');
+            {!memuat && (
+                <CatatanBalita
+                    judul={`${diLuarHitungan.length} balita ditimbang, belum masuk hitungan`}
+                    judulDialog={`${diLuarHitungan.length} balita belum masuk hitungan`}
+                    balita={diLuarHitungan}
+                    alasan={(a) => a.alasan}
+                    perKelompok
+                    petunjuk={(alasan) => PETUNJUK_LUAR_HITUNGAN[alasan]}
+                    galat={galatCatatan}
+                    onTutup={() => {
+                        setKonfirmasiSasaranId(null);
+                        setGalatCatatan('');
+                    }}
+                    aksi={(a) => {
+                        if (
+                            a.alasan === UMUR_LANJUT &&
+                            bolehUbahIkutLaporan &&
+                            onUbahIkutLaporan
+                        ) {
+                            return (
+                                <button
+                                    type="button"
+                                    disabled={menyimpanId !== null}
+                                    onClick={() =>
+                                        void simpanCatatan(a.anakId, () =>
+                                            onUbahIkutLaporan(a.anakId, true),
+                                        )
+                                    }
+                                    className="tombol-kedua disabled:cursor-wait disabled:opacity-60"
+                                >
+                                    {menyimpanId === a.anakId
+                                        ? 'Menyimpan…'
+                                        : 'Masukkan ke laporan'}
+                                </button>
+                            );
+                        }
 
-                                                    try {
-                                                        await onUbahIkutLaporan(
-                                                            a.anakId,
-                                                            true,
-                                                        );
-                                                    } catch (err) {
-                                                        setGalatIkut(
-                                                            err instanceof Error
-                                                                ? err.message
-                                                                : 'Gagal memasukkan balita ke laporan.',
-                                                        );
-                                                    } finally {
-                                                        setMenyimpanIkutId(
-                                                            null,
-                                                        );
-                                                    }
-                                                }}
-                                                className="inline-flex min-h-[44px] cursor-pointer items-center rounded-md border border-border-strong bg-card px-3 py-1 text-xs font-bold text-foreground transition-colors hover:bg-surface-subtle disabled:cursor-wait disabled:opacity-60"
-                                            >
-                                                {menyimpanIkutId === a.anakId
-                                                    ? 'Menyimpan…'
-                                                    : 'Masukkan ke laporan'}
-                                            </button>
-                                        )}
+                        if (
+                            a.alasan === TANPA_SASARAN &&
+                            onTambahKeSasaran &&
+                            konfirmasiSasaranId !== a.anakId
+                        ) {
+                            return (
+                                <button
+                                    type="button"
+                                    disabled={menyimpanId !== null}
+                                    onClick={() => {
+                                        setGalatCatatan('');
+                                        setKonfirmasiSasaranId(a.anakId);
+                                    }}
+                                    className="tombol-kedua disabled:cursor-wait disabled:opacity-60"
+                                >
+                                    Tambahkan ke sasaran
+                                </button>
+                            );
+                        }
+
+                        return null;
+                    }}
+                    konfirmasi={(a) =>
+                        onTambahKeSasaran &&
+                        konfirmasiSasaranId === a.anakId && (
+                            <div className="mt-4 rounded-lg border border-border-strong p-4">
+                                <p id="konfirmasi-sasaran">
+                                    Pastikan balita ini belum tercatat dengan
+                                    nama atau NIK lain.{' '}
+                                    {rtPilihan === ''
+                                        ? `Sasaran akan bertambah dari ${ringkasan.sasaran} menjadi ${ringkasan.sasaran + 1}.`
+                                        : 'Sasaran akan bertambah 1.'}
+                                </p>
+                                <div className="mt-3 flex flex-wrap gap-2">
+                                    <button
+                                        type="button"
+                                        autoFocus
+                                        aria-describedby="konfirmasi-sasaran"
+                                        disabled={menyimpanId !== null}
+                                        onClick={() =>
+                                            setKonfirmasiSasaranId(null)
+                                        }
+                                        className="tombol-kedua disabled:opacity-60"
+                                    >
+                                        Batal
+                                    </button>
+                                    <button
+                                        type="button"
+                                        disabled={menyimpanId !== null}
+                                        onClick={() =>
+                                            void simpanCatatan(a.anakId, () =>
+                                                onTambahKeSasaran(a.anakId),
+                                            )
+                                        }
+                                        className="tombol-kedua disabled:cursor-wait disabled:opacity-60"
+                                    >
+                                        {menyimpanId === a.anakId
+                                            ? 'Menambahkan…'
+                                            : 'Ya, tambahkan'}
+                                    </button>
                                 </div>
-                            </li>
-                        ))}
-                    </ul>
-                    {galatIkut && (
-                        <p
-                            role="alert"
-                            className="mt-2 text-xs font-semibold text-tone-red"
-                        >
-                            {galatIkut}
-                        </p>
-                    )}
-                </details>
+                            </div>
+                        )
+                    }
+                />
             )}
-            {!memuat && perluDicek.length > 0 && (
-                <details className="mb-6 rounded-lg bg-tone-amber-bg px-4 py-3 text-sm leading-relaxed text-tone-amber">
-                    <summary className="cursor-pointer">
-                        <strong>
-                            {perluDicek.length} hasil ukur perlu dicek.
-                        </strong>{' '}
-                        Nilainya jauh di luar batas wajar, tetapi tetap
-                        dihitung. Ukur ulang atau betulkan bila salah ketik.
-                        Lihat daftar
-                    </summary>
-                    <ul className="mt-2 list-disc pl-5">
-                        {perluDicek.map((a) => (
-                            <li key={a.anakId}>
-                                {a.nama ?? `Balita #${a.anakId}`}
-                                {a.rt ? ` (RT ${a.rt})` : ''}:{' '}
-                                {a.indeks.join(', ')}
-                            </li>
-                        ))}
-                    </ul>
-                </details>
+            {!memuat && (
+                <CatatanBalita
+                    judul={`${perluDicek.length} hasil ukur perlu dicek`}
+                    balita={perluDicek}
+                    alasan={(a) => a.indeks.join(', ')}
+                    petunjuk={() =>
+                        'Nilainya jauh di luar batas wajar, tetapi tetap dihitung. Ukur ulang, atau betulkan bila salah ketik.'
+                    }
+                />
             )}
             {memuat && <StateHalaman jenis="memuat" judul="Memuat beranda…" />}
 

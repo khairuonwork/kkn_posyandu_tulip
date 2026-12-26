@@ -5,7 +5,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createServer } from 'vite';
 
-test('respons gagal unduhan diteruskan ke pemanggil untuk kedua format', async () => {
+test('respons gagal unduhan diteruskan ke pemanggil untuk semua format', async () => {
     const vite = await createServer({
         root: fileURLToPath(new URL('../', import.meta.url)),
         server: { middlewareMode: true, hmr: false },
@@ -16,7 +16,9 @@ test('respons gagal unduhan diteruskan ke pemanggil untuk kedua format', async (
         const { useLaporanServer } = await vite.ssrLoadModule(
             '/src/lib/laporan.ts',
         );
-        let unduh: ((format: 'zscore' | 'f1') => Promise<void>) | undefined;
+        let unduh:
+            | ((format: 'zscore' | 'f1' | 'sasaran') => Promise<void>)
+            | undefined;
         function Uji() {
             unduh = useLaporanServer('2026-01', false, () => {}).unduh;
 
@@ -35,9 +37,11 @@ test('respons gagal unduhan diteruskan ke pemanggil untuk kedua format', async (
         assert.ok(unduh);
         await assert.rejects(unduh('zscore'), /Simulasi gagal/);
         await assert.rejects(unduh('f1'), /Simulasi gagal/);
+        await assert.rejects(unduh('sasaran'), /Simulasi gagal/);
         assert.deepEqual(alamat, [
             '/api/v1/laporan/unduh?periode=2026-01',
             '/api/v1/laporan/f1/unduh?periode=2026-01',
+            '/api/v1/laporan/sasaran/unduh?periode=2026-01',
         ]);
     } finally {
         globalThis.fetch = fetchAsli;

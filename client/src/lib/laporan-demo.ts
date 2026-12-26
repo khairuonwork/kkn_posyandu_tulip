@@ -1,10 +1,15 @@
 import { laporanDemo } from '@/data/contoh/store';
+import type { FormatUnduh } from '@/lib/laporan';
 
 export async function unduhLaporanDemo(
     periode: string,
-    format: 'zscore' | 'f1',
+    format: FormatUnduh,
     rt: string | null,
 ) {
+    if (format === 'sasaran') {
+        throw new Error('Unduh Data Sasaran tidak tersedia dalam demo.');
+    }
+
     const ExcelJS = await import('exceljs');
     const workbook = new ExcelJS.Workbook();
     const data = laporanDemo(periode);

@@ -300,6 +300,19 @@ Satu tabel untuk imunisasi, Vitamin A, dan obat cacing, dibedakan kolom `jenis`.
 
 Jejak audit impor (DR-09). `import_konflik.jenis`: `nik_ganda`, `tgl_lahir_bentrok`, `nama_mirip`, `satuan_meragukan`, `nilai_bukan_angka`, `anak_tidak_dikenal`.
 
+### `berkas_sasaran`
+
+Berkas Data Sasaran asli dari Puskesmas, satu per periode, ditambahkan pada migrasi `042_berkas_sasaran.sql`. Disimpan saat impor dan diganti oleh unggahan terakhir. Tombol **Unduh Data Sasaran** di Laporan mengisi kolom ukurnya pada salinan; berkas tersimpan tidak pernah diubah.
+
+| Kolom | Tipe | Aturan |
+|---|---|---|
+| `periode_id` | PK, FK → `periode` | `ON DELETE CASCADE`. |
+| `nama_file`, `sheet` | `text` | Nama berkas dan sheet yang diimpor. |
+| `isi` | `bytea` | Isi `.xlsx`, paling besar 3 MB. |
+| `diunggah_oleh` | FK → `pengguna` `nullable` | Kosong bila disimpan lewat `db/simpan-berkas-sasaran.ts`. |
+
+Periode yang diimpor sebelum migrasi ini belum punya berkas. Simpan dengan `db/simpan-berkas-sasaran.ts`; impor ulang juga bisa, tetapi menimpa profil balita dengan isi Excel dan membuka kembali sesi.
+
 ### `cakupan_hari_h`
 
 Rekap kehadiran fisik hari H per RT untuk periode tertentu. Digunakan untuk menghitung *Real D/S* (kehadiran riil hari H) disandingkan dengan D/S keseluruhan (termasuk sweeping). Ditambahkan pada migrasi `025_cakupan_hari_h.sql` dan `026_cakupan_hari_h_audit_id.sql`.

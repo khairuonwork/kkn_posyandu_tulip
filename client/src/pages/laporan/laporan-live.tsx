@@ -11,13 +11,40 @@ import DialogGagal from '@/components/dialog-gagal';
 import Halaman from '@/components/halaman';
 import StateHalaman from '@/components/state-halaman';
 import { INTERVAL_SEGAR_MS } from '@/lib/laporan';
-import type { useLaporanServer } from '@/lib/laporan';
+import type { FormatUnduh, useLaporanServer } from '@/lib/laporan';
 import { Link } from '@/lib/nav';
 import type { Periode } from '@/types/posyandu';
 import BantuanLaporan from './bantuan-laporan';
 import FilterLaporan from './filter-laporan';
 import RingkasanLaporan from './ringkasan-laporan';
 import TabelLaporan from './tabel-laporan';
+
+const UNDUHAN: {
+    format: FormatUnduh;
+    label: string;
+    proses: string;
+    kelas: string;
+}[] = [
+    {
+        format: 'zscore',
+        label: 'Excel Z-score & 2T',
+        proses: 'Menyiapkan…',
+        kelas: 'tombol-kedua font-bold',
+    },
+    {
+        format: 'sasaran',
+        label: 'Unduh Data Sasaran',
+        proses: 'Menyiapkan…',
+        kelas: 'tombol-kedua font-bold',
+    },
+    {
+        format: 'f1',
+        label: 'Unduh F1 Excel',
+        proses: 'Menyiapkan F1…',
+        kelas: 'tombol-utama font-extrabold shadow-sm',
+    },
+];
+
 export default function LaporanDataLive({
     periode,
     laporan,
@@ -43,9 +70,9 @@ export default function LaporanDataLive({
     const [rtDipilih, setRtDipilih] = useState<string>('semua');
     const [cari, setCari] = useState('');
     const [galatUnduh, setGalatUnduh] = useState<string | null>(null);
-    const [mengunduh, setMengunduh] = useState<'zscore' | 'f1' | null>(null);
+    const [mengunduh, setMengunduh] = useState<FormatUnduh | null>(null);
     const unduhanAktif = useRef(false);
-    const unduh = async (format: 'zscore' | 'f1') => {
+    const unduh = async (format: FormatUnduh) => {
         if (unduhanAktif.current) {
             return;
         }
@@ -214,54 +241,32 @@ export default function LaporanDataLive({
                 <RefreshCw className="size-3.5" aria-hidden="true" /> Perbarui
                 Data
             </button>
-            {bolehUnduh && (
-                <button
-                    type="button"
-                    className="tombol-kedua laporan-unduh text-xs font-bold"
-                    disabled={!siap || mengunduh !== null}
-                    aria-busy={mengunduh === 'zscore'}
-                    onClick={() => void unduh('zscore')}
-                >
-                    <Download className="size-3.5" aria-hidden="true" />{' '}
-                    <span className="laporan-unduh-label">
-                        <span aria-hidden={mengunduh === 'zscore'}>
-                            Excel Z-score &amp; 2T
-                        </span>
-                        {mengunduh === 'zscore' && (
-                            <span
-                                className="laporan-unduh-proses"
-                                role="status"
-                            >
-                                Menyiapkan…
+            {bolehUnduh &&
+                UNDUHAN.map(({ format, label, proses, kelas }) => (
+                    <button
+                        key={format}
+                        type="button"
+                        className={`${kelas} laporan-unduh text-xs`}
+                        disabled={!siap || mengunduh !== null}
+                        aria-busy={mengunduh === format}
+                        onClick={() => void unduh(format)}
+                    >
+                        <Download className="size-3.5" aria-hidden="true" />{' '}
+                        <span className="laporan-unduh-label">
+                            <span aria-hidden={mengunduh === format}>
+                                {label}
                             </span>
-                        )}
-                    </span>
-                </button>
-            )}
-            {bolehUnduh && (
-                <button
-                    type="button"
-                    className="tombol-utama laporan-unduh text-xs font-extrabold shadow-sm"
-                    disabled={!siap || mengunduh !== null}
-                    aria-busy={mengunduh === 'f1'}
-                    onClick={() => void unduh('f1')}
-                >
-                    <Download className="size-3.5" aria-hidden="true" />{' '}
-                    <span className="laporan-unduh-label">
-                        <span aria-hidden={mengunduh === 'f1'}>
-                            Unduh F1 Excel
+                            {mengunduh === format && (
+                                <span
+                                    className="laporan-unduh-proses"
+                                    role="status"
+                                >
+                                    {proses}
+                                </span>
+                            )}
                         </span>
-                        {mengunduh === 'f1' && (
-                            <span
-                                className="laporan-unduh-proses"
-                                role="status"
-                            >
-                                Menyiapkan F1…
-                            </span>
-                        )}
-                    </span>
-                </button>
-            )}
+                    </button>
+                ))}
         </div>
     );
 

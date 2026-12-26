@@ -203,7 +203,7 @@ const ALIAS: Readonly<Record<string, readonly string[]>> = {
     lila: ['lila'], lika: ['lka','lika'], ntob: ['ntob','n_t_b'],
 };
 
-function indeksKolom(
+export function indeksKolom(
     header: string[],
     nama: keyof typeof ALIAS,
 ): number | null {
@@ -230,7 +230,7 @@ function nilaiKolom(baris: ExcelJS.Row, indeks: number | null): NilaiBaris {
     return sel.text === "" ? (sel.value as NilaiBaris) : sel.text;
 }
 
-function cariHeader(
+export function cariHeader(
     sheet: ExcelJS.Worksheet,
 ): { nomor: number; header: string[] } | null {
     const batasBaris = Math.max(
@@ -265,7 +265,7 @@ function cariHeader(
     return null;
 }
 
-function bacaBaris(
+export function bacaBaris(
     baris: ExcelJS.Row,
     header: string[],
 ): BarisSasaranExcel | null {

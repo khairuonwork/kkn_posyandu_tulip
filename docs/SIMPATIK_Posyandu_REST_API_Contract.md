@@ -643,6 +643,14 @@ Body: `{ "aksi": "panggil", "meja": 2 }`; `aksi` dapat `panggil`, `ulang`, `tiba
 * **Asal Pemanggil:** Tombol "Unduh Rekap Bulanan" di Halaman Laporan.
 * **Format Output:** Binary Stream `.xlsx` (`application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`).
 
+#### `GET /api/v1/laporan/sasaran/unduh`
+* **Fungsi:** Mengunduh berkas Data Sasaran Puskesmas periode itu dengan TANGGAL UKUR, BB, TB, LILA, LIKA, dan NTOB terisi. Nilainya sama dengan sheet Rekap Z Score. Balita yang ada di rekap tetapi tidak punya baris di berkas ditulis di sheet `Tidak ada di daftar`.
+* **Izin Akses:** `wajibBoleh('unduh-rekap')`.
+* **Query Params:** `periode` (`YYYY-MM`)
+* **Asal Pemanggil:** Tombol "Unduh Data Sasaran" di Halaman Laporan (`pages/laporan/laporan-live.tsx`).
+* **Format Output:** Binary Stream `.xlsx` dengan nama berkas `data-sasaran-YYYY-MM.xlsx`.
+* **Respons `400`:** Berkas periode itu belum tersimpan atau tidak dapat dibaca; pesannya ada di `galat`.
+
 #### `GET /api/v1/laporan/f1/unduh`
 * **Fungsi:** Mengunduh buku kerja Excel resmi Format F1 Puskesmas Pembina (terdiri dari Sheet F1 Rekapitulasi, Sheet Raw Data RT 1 s/d RT 7).
 * **Izin Akses:** `wajibBoleh('unduh-rekap')`.

@@ -1,4 +1,3 @@
-import { persenSaja } from '@/lib/format';
 import type { LaporanLive } from '@/lib/laporan';
 import type { Periode } from '@/types/posyandu';
 import type { TabRekap } from './tipe';
@@ -40,115 +39,75 @@ export default function RingkasanLaporan({
                         </p>
                     </article>
 
-                    <article className="flex flex-col justify-between rounded-2xl border border-amber-200 bg-amber-50/50 p-5 shadow-sm">
-                        <div>
-                            <div className="flex items-center justify-between">
-                                <p className="text-xs font-bold tracking-wider text-amber-900 uppercase">
-                                    Pemantauan 1T & 2T+
-                                </p>
-                                <span className="rounded-full bg-amber-200/80 px-2 py-0.5 text-[10px] font-extrabold text-amber-900">
-                                    Perlu Perhatian
-                                </span>
-                            </div>
-                            <p className="mt-2 text-3xl font-extrabold text-amber-950 tabular-nums">
-                                {totalT > 0 ? (
-                                    <>
-                                        <span>
-                                            {jumlahDuaT}{' '}
-                                            <span className="text-lg font-bold text-tone-red">
-                                                (2T+)
-                                            </span>
-                                        </span>
-                                        {jumlahSatuT > 0 && (
-                                            <span className="ml-2 text-lg font-bold text-amber-800">
-                                                · {jumlahSatuT} (1T)
-                                            </span>
-                                        )}
-                                    </>
-                                ) : (
-                                    '0'
-                                )}
-                            </p>
-                        </div>
-                        <p className="mt-2 text-xs font-medium text-amber-900">
-                            {totalT > 0
-                                ? `${totalT} balita tidak naik berat badan bulan ini.`
-                                : 'Seluruh balita yang diukur mengalami kenaikan berat badan.'}
+                    <article className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+                        <p className="text-sm font-bold text-foreground">
+                            Berat badan tidak naik
+                            {totalT > 0 && `: ${totalT} balita`}
                         </p>
+                        {totalT > 0 ? (
+                            <dl className="mt-3 grid grid-cols-2 gap-3">
+                                <div className="flex flex-col rounded-lg bg-tone-red px-4 py-3 text-white">
+                                    <dt className="text-sm font-bold">
+                                        2T ke atas
+                                        <span className="block text-xs font-medium">
+                                            2 bulan atau lebih
+                                        </span>
+                                    </dt>
+                                    <dd className="order-first text-3xl font-extrabold tabular-nums">
+                                        {jumlahDuaT}
+                                    </dd>
+                                </div>
+                                <div className="flex flex-col rounded-lg bg-amber-100 px-4 py-3 text-amber-950">
+                                    <dt className="text-sm font-bold">
+                                        1T
+                                        <span className="block text-xs font-medium">
+                                            Baru bulan ini
+                                        </span>
+                                    </dt>
+                                    <dd className="order-first text-3xl font-extrabold tabular-nums">
+                                        {jumlahSatuT}
+                                    </dd>
+                                </div>
+                            </dl>
+                        ) : (
+                            <p className="mt-2 text-sm text-muted-foreground">
+                                Seluruh balita yang diukur mengalami kenaikan
+                                berat badan.
+                            </p>
+                        )}
                     </article>
                 </>
             ) : (
                 <>
-                    <article className="flex flex-col justify-between rounded-2xl border border-amber-200 bg-amber-50/50 p-5 shadow-sm">
-                        <div>
-                            <div className="flex items-center justify-between">
-                                <p className="text-xs font-bold tracking-wider text-amber-900 uppercase">
-                                    Total Tidak Naik (T)
-                                </p>
-                                <span className="rounded-full bg-amber-200/80 px-2 py-0.5 text-[10px] font-extrabold text-amber-900">
-                                    1T & 2T+
-                                </span>
-                            </div>
-                            <p className="mt-2 text-3xl font-extrabold text-amber-950 tabular-nums">
-                                {totalT}{' '}
-                                <span className="text-sm font-semibold text-amber-800">
-                                    balita
-                                </span>
-                            </p>
-                        </div>
-                        <p className="mt-2 text-xs font-medium text-amber-900">
-                            {persenSaja(
-                                totalT,
-                                data?.ringkasan.anakDiukur ?? 1,
-                            )}{' '}
-                            dari total {data?.ringkasan.anakDiukur ?? 0} balita
-                            yang ditimbang periode {periode.label}.
+                    <article className="rounded-2xl border border-border bg-card p-5 text-foreground shadow-sm">
+                        <p className="text-sm font-bold">Total tidak naik</p>
+                        <p className="mt-2 text-3xl font-extrabold tabular-nums">
+                            {totalT}
                         </p>
-                    </article>
-
-                    <article className="flex flex-col justify-between rounded-2xl border border-rose-300 bg-rose-50/60 p-5 shadow-sm">
-                        <div>
-                            <div className="flex items-center justify-between">
-                                <p className="text-xs font-bold tracking-wider text-rose-900 uppercase">
-                                    Kategori Kritis: 2T+
-                                </p>
-                                <span className="rounded-full border border-rose-300 bg-rose-200 px-2 py-0.5 text-[10px] font-extrabold text-rose-900">
-                                    Wajib Rujuk Segera
-                                </span>
-                            </div>
-                            <p className="mt-2 text-3xl font-extrabold text-rose-950 tabular-nums">
-                                {jumlahDuaT}{' '}
-                                <span className="text-sm font-semibold text-rose-800">
-                                    balita
-                                </span>
-                            </p>
-                        </div>
-                        <p className="mt-2 text-xs font-medium text-rose-900">
-                            ≥ 2 kali berturut-turut tidak naik. Prioritas
-                            investigasi infeksi & PMT Pemulihan.
-                        </p>
-                    </article>
-
-                    <article className="flex flex-col justify-between rounded-2xl border border-amber-200 bg-card p-5 shadow-sm">
-                        <div>
-                            <div className="flex items-center justify-between">
-                                <p className="text-xs font-bold tracking-wider text-muted-foreground uppercase">
-                                    Kategori Waspada: 1T
-                                </p>
-                                <span className="rounded-full border border-amber-200 bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-800">
-                                    Konseling Meja 4
-                                </span>
-                            </div>
-                            <p className="mt-2 text-3xl font-extrabold text-foreground tabular-nums">
-                                {jumlahSatuT}{' '}
-                                <span className="text-sm font-semibold text-muted-foreground">
-                                    balita
-                                </span>
-                            </p>
-                        </div>
                         <p className="mt-2 text-xs font-medium text-muted-foreground">
-                            1 kali kenaikan di bawah KBM. Perlu evaluasi pola
-                            asuh makan & ASI eksklusif.
+                            dari {data?.ringkasan.anakDiukur ?? 0} balita yang
+                            ditimbang pada {periode.label}
+                        </p>
+                    </article>
+
+                    <article className="rounded-2xl border border-tone-red bg-tone-red p-5 text-white shadow-sm">
+                        <p className="text-sm font-bold">2T ke atas</p>
+                        <p className="mt-2 text-3xl font-extrabold tabular-nums">
+                            {jumlahDuaT}
+                        </p>
+                        <p className="mt-2 text-xs font-medium">
+                            2 bulan atau lebih tidak naik. Wajib dirujuk.
+                        </p>
+                    </article>
+
+                    <article className="rounded-2xl border border-amber-100 bg-amber-100 p-5 text-amber-950 shadow-sm">
+                        <p className="text-sm font-bold">1T</p>
+                        <p className="mt-2 text-3xl font-extrabold tabular-nums">
+                            {jumlahSatuT}
+                        </p>
+                        <p className="mt-2 text-xs font-medium">
+                            Baru bulan ini tidak naik. Perlu konseling makan dan
+                            ASI eksklusif.
                         </p>
                     </article>
                 </>
