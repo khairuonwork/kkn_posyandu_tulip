@@ -119,12 +119,15 @@ Migrasi `028_profil_keluarga.sql` menambahkan kolom pada tabel utama; `029_profi
 | `PUT` | `/api/v1/beranda/hari-h` | ubah-pengukuran | Atur tanggal hari H kegiatan posyandu |
 | `GET` | `/api/v1/laporan` | lihat-rekap | Rekapitulasi SKDN, tabel RT, dan vonis gizi |
 | `GET` | `/api/v1/laporan/tumbuh-kembang?periode=YYYY-MM` | lihat-rekap | Survei perkembangan bulanan dengan sedikitnya satu jawaban Tidak, dikelompokkan per balita |
+| `GET` | `/api/v1/laporan/meja-kms?periode=YYYY-MM&tanggal=YYYY-MM-DD` | lihat-rekap atau konfirmasi-kms | Balita yang ditangani tiap meja KMS pada satu hari pelayanan |
 | `GET` | `/api/v1/laporan/unduh` | unduh-rekap | Unduh spreadsheet rekapitulasi internal (.xlsx) |
 | `GET` | `/api/v1/laporan/f1/unduh` | unduh-rekap | Unduh Format F1 resmi Puskesmas (.xlsx) |
 
 Laporan tumbuh kembang mengembalikan `{ periode, balita }`. Setiap balita memuat `anakId`, `nama`, dan `survei`; setiap survei memuat `surveiId`, `tanggal`, `umurBulan`, `kelompokId`, `kelompokLabel`, dan `kemampuan`. Setiap kemampuan memuat `pertanyaanId`, `pertanyaan` asli, dan `keterangan` jawaban Tidak.
 
 Periode mengikuti tanggal survei, termasuk survei yang belum selesai dibahas. Semua survei perkembangan dengan jawaban Tidak pada bulan itu ditampilkan; survei seluruhnya Ya, belum diamati, dan checklist perawatan bayi baru lahir dikecualikan. Usia dan pertanyaan berasal dari snapshot tersimpan. Daftar kosong dikembalikan sebagai `balita: []`. Cakupan akses dan isolasi pelatihan mengikuti laporan lain. Endpoint ini hanya membaca data dan tidak menyediakan ekspor.
+
+Rekap meja KMS mengembalikan `{ periode, tanggal, daftarTanggal, mejaSaya, balita }`. `mejaSaya` adalah nomor meja akun petugas KMS, dipakai sebagai pilihan awal; `null` untuk akun lain. `daftarTanggal` berisi hari yang punya balita tertangani, terbaru dahulu. `tanggal` yang kosong atau tidak ada di daftar diganti tanggal terbaru, jadi baca `tanggal` dari jawaban. Setiap balita memuat `antreanId`, `anakId`, `nomor`, `nama`, `rt`, `meja`, `petugas`, `dipanggilPada`, `selesai`, dan `selesaiPada`. Yang dihitung hanya balita yang sudah tiba di meja atau sudah selesai. `meja: null` berarti pemeriksaan diselesaikan tanpa dipanggil ke meja. Superadmin melihat satu Posyandu per periode, sama dengan halaman Pemeriksaan KMS.
 
 ---
 

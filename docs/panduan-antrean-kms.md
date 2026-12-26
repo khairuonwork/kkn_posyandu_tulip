@@ -22,6 +22,10 @@ Layar ruang tunggu menampilkan nomor dan meja, sedangkan suara browser juga meny
 
 Saat layar aplikasi dibuka, panggilan terakhir dapat terlihat, tetapi tidak dibacakan ulang. Panggilan baru diputar berurutan selama suara aktif. Uji kejelasan nama, nomor dan meja di browser serta speaker yang akan dipakai; jika memakai suara lokal, uji juga tanpa internet dengan sambungan ke server antrean tetap tersedia.
 
+## Rekap per meja
+
+Buka **Laporan → Rekap Meja KMS**, lalu pilih tanggal pelayanan. Pada akun petugas KMS, menu **Laporan** langsung membuka rekap ini dengan meja petugas sendiri; pilih **Semua meja** untuk melihat seluruhnya. Bidan, admin, dan petugas KMS dapat melihat balita yang ditangani tiap meja, petugasnya, serta jam dipanggil dan selesai. Balita yang baru dipanggil dan belum ditandai tiba belum dihitung. Balita yang diselesaikan tanpa dipanggil ke meja masuk kelompok **Tanpa nomor meja**. Nomor meja dicatat sejak 13 November 2026.
+
 ## Uji simulasi developer
 
 Simulasi ini memakai data contoh di browser, bukan data PostgreSQL. Ia berbeda dari [Sesi Pelatihan](sesi-pelatihan.md) yang menggunakan skema database latihan di server.

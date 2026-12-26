@@ -1,14 +1,13 @@
 import {
-    BadgeCheck,
     ChartLine,
     CircleCheck,
     CircleHelp,
     Clock,
-    ClipboardList,
     ExternalLink,
     History,
     Megaphone,
     RefreshCw,
+    Stethoscope,
     Undo2,
     UserCheck,
 } from 'lucide-react';
@@ -727,7 +726,7 @@ export default function PemeriksaanKms({
         <Halaman
             judul="Pemeriksaan KMS"
             subjudul={subjudul}
-            ikon={demo ? ClipboardList : BadgeCheck}
+            ikon={Stethoscope}
             penuh="lg"
             aksi={
                 <>

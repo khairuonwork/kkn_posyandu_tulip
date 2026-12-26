@@ -48,7 +48,6 @@ test('laporan modular mempertahankan umur, navigasi 2T, dan izin kedua unduhan',
                 unduh: async () => {},
                 muatUlang: () => {},
             },
-            wilayahRt: ['01'],
             alamat: '/laporan',
         };
         const terbatas = renderToStaticMarkup(
@@ -56,6 +55,8 @@ test('laporan modular mempertahankan umur, navigasi 2T, dan izin kedua unduhan',
         );
         assert.match(terbatas, /Anak QA/);
         assert.match(terbatas, /2 thn 9 bln 9 hari/);
+        // Saringan RT mengikuti format RT di data, bukan daftar RT lain.
+        assert.match(terbatas.replaceAll('<!-- -->', ''), /RT 01 \(1\)/);
         const tombolTerbatas = (
             terbatas.match(/<button\b[\s\S]*?<\/button>/g) ?? []
         ).join('');

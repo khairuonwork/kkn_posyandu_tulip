@@ -90,7 +90,7 @@ export default function TabelLaporan({
                 </div>
             ) : (
                 <table className="w-full min-w-[960px] border-collapse text-left text-sm">
-                    <thead className="sticky top-0 z-10 border-b border-border bg-surface-subtle text-muted-foreground shadow-2xs">
+                    <thead className="sticky top-0 z-2 border-b border-border bg-surface-subtle text-muted-foreground shadow-2xs">
                         <tr>
                             {(tab === 'zscore'
                                 ? [
@@ -192,10 +192,8 @@ export default function TabelLaporan({
                                             </span>
                                         </p>
                                     </td>
-                                    <td className="px-4 py-3.5 tabular-nums">
-                                        <span className="rounded-md bg-surface-subtle px-2 py-1 text-xs font-bold text-foreground">
-                                            RT {row.rt ?? '—'}
-                                        </span>
+                                    <td className="px-4 py-3.5 text-xs font-semibold text-foreground tabular-nums">
+                                        {row.rt?.padStart(2, '0') ?? KOSONG}
                                     </td>
                                     {tab === 'zscore' ? (
                                         <>

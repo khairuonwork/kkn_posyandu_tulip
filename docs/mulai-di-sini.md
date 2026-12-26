@@ -52,7 +52,7 @@ Sepuluh layar setelah masuk, ditambah layar Masuk. Alamatnya memakai tanda `#`, 
 | 4 | Detail riwayat penimbangan | `#/balita/{id}/riwayat` | K · B · A | Semua hasil ukur satu balita | `anak/riwayat.tsx` (modular) |
 | 5 | Pemeriksaan KMS | `#/kms` | KMS · A | Antrean setelah check-in, pemanggilan ke meja dan konfirmasi selesai | `kms/index.tsx` |
 | 6 | Kartu Balita | `#/kartu-sasaran` | B · A | Pilih balita, lalu cetak kartu ber-QR A4 (8 kartu/lembar) | `kartu-sasaran/index.tsx` |
-| 7 | Laporan | `#/laporan` | K · B · A | Rekap SKDN per RT, z-score, riwayat 2T+, dan ekspor resmi Excel F1 & Buku 7 | `laporan/index.tsx` |
+| 7 | Laporan | `#/laporan` | B · A · KMS | Rekap z-score, riwayat 2T+, tumbuh kembang, rekap balita per meja KMS, dan ekspor resmi Excel F1 & Buku 7; KMS hanya melihat rekap per meja | `laporan/index.tsx` |
 | 8 | Sasaran & Impor | `#/sasaran` | A | Pratinjau staging, validasi, dan penerbitan sasaran live dari berkas Excel | `sasaran/index.tsx` (modular) |
 | 9 | Pengaturan | `#/pengaturan` | B · A | Batas angka ukur, ambang rujukan, akun pengguna, dan standar perhitungan | `pengaturan/index.tsx` (modular) |
 | 10 | Sesi Pelatihan | `#/pelatihan` | Superadmin (Mirae) | Kontrol simulasi mode pelatihan dual-schema PostgreSQL tanpa mengubah data riil | `pelatihan/index.tsx` |

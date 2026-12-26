@@ -27,6 +27,8 @@ export type PropsLaporan = {
     onPindahPeriode?: (id: string) => void;
     laporanLive?: ReturnType<typeof useLaporanServer>;
     bolehUnduh?: boolean;
+    /** Petugas KMS: hanya Rekap Meja KMS, tanpa deretan tab. */
+    hanyaMejaKms?: boolean;
     demo?: boolean;
 };
 export type TabRekap = 'zscore' | '2t';

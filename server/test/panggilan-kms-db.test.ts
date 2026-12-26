@@ -5,6 +5,7 @@ import { checkIn, daftar, konfirmasiKms, lepasKms, panggilKms, panggilKmsBerikut
 import { daftarPanggilan, sesiKms, ubahPanggilan } from '../src/repositories/panggilan-kms-repository.ts';
 import type { AksiPanggilan } from '../src/repositories/panggilan-kms-repository.ts';
 import { simpanPengukuran } from '../src/services/anak-service.ts';
+import { laporanMejaKms } from '../src/services/laporan-meja-kms.ts';
 import { payloadUji, siapkanSinkronisasiDb } from './helpers/sinkronisasi-db.ts';
 
 test('panggilan KMS melindungi peserta dan meja serentak, lalu selesai setelah tiba dan diukur', {
@@ -82,6 +83,15 @@ test('panggilan KMS melindungi peserta dan meja serentak, lalu selesai setelah t
         assert.equal(diukur.sudahDiukur, true);
         assert.equal((await selesai())?.status, 'done');
         assert.equal((await db.pool.query('SELECT catatan_kms FROM pengukuran WHERE anak_id=$1 AND periode_id=$2', [a.anakId, periodeId])).rows[0].catatan_kms, 'Catatan uji');
+        // Rekap Laporan: a selesai di meja 1; b baru dipanggil ke meja 2, belum dihitung.
+        const rekap = await laporanMejaKms(db.pool, pengguna, '2026-10', '1999-01-01');
+        assert.deepEqual([rekap.tanggal, rekap.daftarTanggal], [tanggal, [tanggal]]);
+        assert.deepEqual(rekap.balita.map((r) => [r.antreanId, r.meja, r.petugas, r.selesai]), [[a.id, 1, 'kms-satu', true]]);
+        assert.ok(rekap.balita[0].dipanggilPada && rekap.balita[0].selesaiPada);
+        assert.equal(rekap.mejaSaya, null);
+        assert.equal((await laporanMejaKms(db.pool, petugas, '2026-10')).mejaSaya, 1);
+        assert.deepEqual((await laporanMejaKms(db.pool, db.grup[1].pengguna, '2026-10')).daftarTanggal, []);
+        await assert.rejects(laporanMejaKms(db.pool, pengguna, '2026-13'), RangeError);
         assert.equal(await aksi(mejaDua, b.id, 'kembalikan'), 'berhasil');
         assert.equal(await aksi(mejaSama, b.id, 'panggil'), 'berhasil');
         const akunSama = { ...pengguna, id: mejaSama, peran: 'kms' as const };

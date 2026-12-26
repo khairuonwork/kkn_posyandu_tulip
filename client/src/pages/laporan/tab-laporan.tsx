@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef } from 'react';
 import { Link } from '@/lib/nav';
 
-type Jenis = 'zscore' | '2t' | 'tumbuh-kembang';
-const jenis: Jenis[] = ['zscore', '2t', 'tumbuh-kembang'];
+type Jenis = 'zscore' | '2t' | 'tumbuh-kembang' | 'meja-kms';
+const jenis: Jenis[] = ['zscore', '2t', 'tumbuh-kembang', 'meja-kms'];
 let sebelumnya: Jenis | null = null;
 
 export default function TabLaporan({
@@ -79,7 +79,7 @@ export default function TabLaporan({
                         Math.max(
                             0,
                             Math.min(
-                                2,
+                                jenis.length - 1,
                                 jenis.indexOf(aktif) + (dx < 0 ? 1 : -1),
                             ),
                         )
@@ -110,7 +110,9 @@ export default function TabLaporan({
                         ? 'Rekap Z-score Bulanan'
                         : item === '2t'
                           ? `Riwayat 1T & 2T+${totalT === undefined ? '' : ` (${totalT})`}`
-                          : 'Tumbuh Kembang'}
+                          : item === 'tumbuh-kembang'
+                            ? 'Tumbuh Kembang'
+                            : 'Rekap Meja KMS'}
                 </Link>
             ))}
         </div>

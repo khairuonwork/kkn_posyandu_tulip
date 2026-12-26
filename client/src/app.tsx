@@ -206,7 +206,10 @@ function Portal({
     );
     const laporanServer = useLaporanServer(
         periodeId,
-        rute.nama === 'laporan',
+        // Rekap Meja KMS, satu-satunya laporan petugas KMS, memuat datanya sendiri.
+        rute.nama === 'laporan' &&
+            peran !== 'kms' &&
+            !alamat.includes('tab=meja-kms'),
         onSesiBerakhir,
     );
 

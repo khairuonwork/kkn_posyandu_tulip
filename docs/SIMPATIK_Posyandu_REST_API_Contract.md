@@ -630,6 +630,13 @@ Body: `{ "aksi": "panggil", "meja": 2 }`; `aksi` dapat `panggil`, `ulang`, `tiba
 * **Query Params:** `periode` (`YYYY-MM`)
 * **Respons `200 OK`:** Objek ringkasan indikator SKDN, tabel per RT, dan sebaran gizi stunting/wasting.
 
+#### `GET /api/v1/laporan/meja-kms`
+* **Fungsi:** Rekap balita yang ditangani tiap meja KMS pada satu hari pelayanan.
+* **Izin Akses:** `wajibBoleh(['lihat-rekap', 'konfirmasi-kms'])`; kader ditolak di web. Ini satu-satunya laporan untuk petugas KMS.
+* **Asal Pemanggil:** Tab Rekap Meja KMS di Halaman Laporan (`pages/laporan/tab-meja-kms.tsx`).
+* **Query Params:** `periode` (`YYYY-MM`), `tanggal` (`YYYY-MM-DD`, opsional; bawaan hari terbaru)
+* **Respons `200 OK`:** `{ periode, tanggal, daftarTanggal, mejaSaya, balita }`. Rincian di [portal-v1](api/portal-v1.md#7-laporan-skdn-ekspor-f1--dasbor).
+
 #### `GET /api/v1/laporan/unduh`
 * **Fungsi:** Mengunduh file Excel ringkasan rekapitulasi posyandu internal.
 * **Izin Akses:** `wajibBoleh('unduh-rekap')`.

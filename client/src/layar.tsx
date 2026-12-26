@@ -831,6 +831,7 @@ export function Layar({
                 }
                 demo={!modeDataLive}
                 bolehUnduh={peran === 'bidan' || peran === 'admin'}
+                hanyaMejaKms={peran === 'kms'}
             />
         );
     }

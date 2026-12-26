@@ -1,6 +1,7 @@
 /** Pemilih layar laporan; state dan komponen tiap tab berada di modul terpisah. */
 import { useAlamat } from '@/lib/nav';
 import LaporanDataLive from './laporan-live';
+import TabMejaKms from './tab-meja-kms';
 import TabSkdn from './tab-skdn';
 import TabTumbuhKembang from './tab-tumbuh-kembang';
 import type { PropsLaporan } from './tipe';
@@ -8,15 +9,28 @@ export type { BarisRekapRt, TabPeriode } from './tipe';
 export default function Laporan(props: PropsLaporan) {
     const alamat = useAlamat();
 
-    if (
-        new URLSearchParams(alamat.split('?')[1]).get('tab') ===
-        'tumbuh-kembang'
-    ) {
+    const tab = new URLSearchParams(alamat.split('?')[1]).get('tab');
+
+    const modeLive = !props.demo && props.laporanLive !== undefined;
+    const onSesiBerakhir = props.laporanLive?.onSesiBerakhir;
+
+    if (props.hanyaMejaKms || tab === 'meja-kms') {
+        return (
+            <TabMejaKms
+                periode={props.periode}
+                modeLive={modeLive}
+                onSesiBerakhir={onSesiBerakhir}
+                tanpaTab={props.hanyaMejaKms}
+            />
+        );
+    }
+
+    if (tab === 'tumbuh-kembang') {
         return (
             <TabTumbuhKembang
                 periode={props.periode}
-                modeLive={!props.demo && props.laporanLive !== undefined}
-                onSesiBerakhir={props.laporanLive?.onSesiBerakhir}
+                modeLive={modeLive}
+                onSesiBerakhir={onSesiBerakhir}
             />
         );
     }
@@ -27,7 +41,6 @@ export default function Laporan(props: PropsLaporan) {
                 periode={props.periode}
                 laporan={props.laporanLive}
                 bolehUnduh={props.bolehUnduh ?? false}
-                wilayahRt={props.wilayahRt}
                 alamat={alamat}
                 demo={props.demo ?? false}
             />

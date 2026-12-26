@@ -22,14 +22,12 @@ export default function LaporanDataLive({
     periode,
     laporan,
     bolehUnduh,
-    wilayahRt = [],
     alamat,
     demo,
 }: {
     periode: Periode;
     laporan: ReturnType<typeof useLaporanServer>;
     bolehUnduh: boolean;
-    wilayahRt?: string[];
     alamat: string;
     demo: boolean;
 }) {
@@ -119,13 +117,12 @@ export default function LaporanDataLive({
     );
 
     const daftarRtTersedia = useMemo(() => {
-        if (wilayahRt.length > 0) {
-            return wilayahRt;
-        }
-
         const setRt = new Set<string>();
 
-        for (const item of data?.bulanan ?? []) {
+        for (const item of [
+            ...(data?.bulanan ?? []),
+            ...(data?.riwayat2T ?? []),
+        ]) {
             if (item.rt) {
                 setRt.add(item.rt);
             }
@@ -134,7 +131,7 @@ export default function LaporanDataLive({
         return Array.from(setRt).sort((a, b) =>
             a.localeCompare(b, undefined, { numeric: true }),
         );
-    }, [data?.bulanan, wilayahRt]);
+    }, [data?.bulanan, data?.riwayat2T]);
 
     const daftarTersaring = useMemo(() => {
         let list = tab === 'zscore' ? (data?.bulanan ?? []) : daftarT;

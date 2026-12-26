@@ -77,6 +77,20 @@ export async function sesiKms(
     return rows[0] ?? null;
 }
 
+/** Hari pelayanan yang punya balita tertangani KMS, terbaru dahulu. */
+export async function tanggalRekapMeja(pool: Pool, periodeId: number): Promise<string[]> {
+    const { rows } = await pool.query<{ tanggal: string }>(
+        `SELECT DISTINCT to_char(q.tanggal, 'YYYY-MM-DD') AS tanggal
+           FROM antrean_layanan q
+           JOIN sasaran s ON s.id=q.sasaran_id
+           JOIN anak a ON a.id=s.anak_id AND a.deleted_at IS NULL
+          WHERE q.periode_id=$1 AND (q.status='done' OR (q.tiba_kms AND q.status<>'cancelled'))
+          ORDER BY tanggal DESC`,
+        [periodeId],
+    );
+    return rows.map((r) => r.tanggal);
+}
+
 export async function antreanPanggilan(pool: Pool, pengguna: PenggunaAktif, id: string) {
     const { rows } = await pool.query<{ periodeId: number; tanggal: string }>(
         `SELECT q.periode_id::int AS "periodeId", to_char(q.tanggal, 'YYYY-MM-DD') AS tanggal

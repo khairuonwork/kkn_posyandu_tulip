@@ -135,7 +135,8 @@ Hak akses ditentukan oleh dua hal: peran dan cluster Posyandu/RW pada akun. Kade
 | Lihat dashboard dan antrean layanan | ✅ | ✅ | ✅ | ✅ |
 | Cari & lihat data anak, status gizi, dan kurva KMS | ✅ | ✅ | ✅ | ✅ |
 | Catat diskusi tumbuh kembang (survei Buku KIA) | ✅ | ✅ | ✅ | ✅ |
-| Lihat rekap | ✅ | ✅ | ✅ | ❌ |
+| Lihat rekap di Laporan | ✅ | ✅ | ✅ | ❌ |
+| Lihat Rekap Meja KMS | ❌ | ✅ | ✅ | ✅ |
 | Ubah data profil anak | ✅* | ✅ | ✅ | ❌ |
 | Tambah data anak | ✅ | ✅ | ✅ | ❌ |
 | Catat antrean layanan dan hasil pengukuran | ✅ | ✅ | ✅ | ✅ |
@@ -207,7 +208,7 @@ Alamatnya memakai hash (`#/balita/12`), bukan path. Router dan penjaga rutenya a
 | `#/balita/{id}/riwayat` | `anak/riwayat.tsx` | semua | Seluruh hasil ukur satu balita beserta z-score |
 | `#/kms` | `kms/index.tsx` | petugas KMS, superadmin | Pemeriksaan KMS: antrean anak menunggu penjelasan hasil ukur, riwayat balita, dan konfirmasi selesai |
 | `#/kartu-sasaran`, `#/kartu-sasaran/{id}` | `kartu-sasaran/index.tsx` | bidan, admin | Kartu Balita: pilih balita, pratinjau, cetak kartu ber-QR |
-| `#/laporan` | `laporan/index.tsx` | semua | Rekap SKDN per RT, bulanan atau enam bulan |
+| `#/laporan` | `laporan/index.tsx` | bidan, admin, KMS | Rekap Z-score, riwayat 1T dan 2T+, tumbuh kembang, dan rekap balita per meja KMS. Petugas KMS hanya melihat rekap per meja |
 | `#/sasaran` | `sasaran/index.tsx` | admin | Sasaran & Impor: rancangan alur impor data Puskesmas, belum membaca berkas |
 | `#/pengaturan` | `pengaturan/index.tsx` | bidan, admin | Batas angka ukur, ambang rujukan, pengguna dan peran (admin, tersambung ke `/api/pengguna`), standar perhitungan, riwayat perubahan |
 | `#/hasil/{token}` | `hasil/lembar.tsx` | publik dengan tautan sah | Lembar hasil orang tua, kurva KMS interaktif, pratinjau dan cetak PDF |

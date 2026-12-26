@@ -9,10 +9,8 @@
 
 import {
     Baby,
-    BadgeCheck,
     CircleCheck,
     CircleHelp,
-    ClipboardList,
     CreditCard,
     FileText,
     FlaskConical,
@@ -20,6 +18,7 @@ import {
     LogOut,
     Menu as MenuIcon,
     Settings,
+    Stethoscope,
     Upload,
     X,
 } from 'lucide-react';
@@ -119,6 +118,7 @@ export function boleh(
         return (
             (lihatData &&
                 (rute.nama === 'beranda' || rute.nama === 'balita')) ||
+            rute.nama === 'laporan' ||
             rute.nama === 'kms' ||
             rute.nama === 'kms-selesai' ||
             rute.nama === 'bantuan' ||
@@ -192,7 +192,18 @@ const NAV: ButirNav[] = [
         ikon: CreditCard,
         peran: ['bidan', 'admin'],
     },
-    { href: '/laporan', label: 'Laporan', ikon: FileText, peran: SEMUA },
+    {
+        href: '/kms',
+        label: 'Pemeriksaan KMS',
+        ikon: Stethoscope,
+        peran: ['kms', 'admin'],
+    },
+    {
+        href: '/laporan',
+        label: 'Laporan',
+        ikon: FileText,
+        peran: [...SEMUA, 'kms'],
+    },
     {
         href: '/sasaran',
         label: 'Sasaran & Impor',
@@ -204,12 +215,6 @@ const NAV: ButirNav[] = [
         label: 'Pengaturan',
         ikon: Settings,
         peran: ['bidan', 'admin'],
-    },
-    {
-        href: '/kms',
-        label: 'Pemeriksaan KMS',
-        ikon: BadgeCheck,
-        peran: ['kms', 'admin'],
     },
     {
         href: '/bantuan',
@@ -312,10 +317,7 @@ export function Cangkang({
                                   butir.href === '/kms' &&
                                   alamat === '/kms/selesai'
                               );
-                    const Ikon =
-                        demo && butir.href === '/kms'
-                            ? ClipboardList
-                            : butir.ikon;
+                    const Ikon = butir.ikon;
 
                     return (
                         <div key={butir.href}>
@@ -545,10 +547,7 @@ export function Cangkang({
                                 ? bacaRute(alamat).nama === 'beranda' &&
                                   alamat !== '/kms/selesai'
                                 : alamat.startsWith(butir.href);
-                        const Ikon =
-                            demo && butir.href === '/kms'
-                                ? ClipboardList
-                                : butir.ikon;
+                        const Ikon = butir.ikon;
 
                         return (
                             <Link

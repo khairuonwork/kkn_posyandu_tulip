@@ -6,6 +6,7 @@ import { laporan } from "../services/laporan-service.ts";
 import { dataF1 } from '../services/f1-service.ts';
 import { workbookF1 } from '../services/f1-export.ts';
 import { laporanTumbuhKembang } from '../services/laporan-tumbuh-kembang.ts';
+import { laporanMejaKms } from '../services/laporan-meja-kms.ts';
 import { rekapMenyusui } from '../repositories/antrean-repository.ts';
 
 export function ruteLaporan(pool: Pool): Router {
@@ -15,6 +16,18 @@ export function ruteLaporan(pool: Pool): Router {
             const periode = typeof req.query.periode === 'string' ? req.query.periode : '';
             res.set('Cache-Control', 'no-store');
             res.json(await laporanTumbuhKembang(pool, req.pengguna!, periode));
+        } catch (error) {
+            if (error instanceof RangeError) { res.status(400).json({ galat: error.message }); return; }
+            next(error);
+        }
+    });
+    // Satu-satunya laporan yang terbuka untuk petugas KMS.
+    rute.get('/laporan/meja-kms', wajibBoleh(['lihat-rekap', 'konfirmasi-kms']), tolakKaderWeb, async (req, res, next) => {
+        try {
+            const periode = typeof req.query.periode === 'string' ? req.query.periode : '';
+            const tanggal = typeof req.query.tanggal === 'string' ? req.query.tanggal : undefined;
+            res.set('Cache-Control', 'no-store');
+            res.json(await laporanMejaKms(pool, req.pengguna!, periode, tanggal));
         } catch (error) {
             if (error instanceof RangeError) { res.status(400).json({ galat: error.message }); return; }
             next(error);
